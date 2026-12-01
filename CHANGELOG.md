@@ -8,6 +8,10 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.151 — 2026-12-01
+
+- Deleting a repeating event now offers a third choice, "This and following events": it removes the date you clicked and every later one, keeps the earlier dates, and clears any one-off changes on the removed dates. Choosing it on the first date of a series removes the whole series. Undo and Redo work for it.
+
 ## v2.150 — 2026-11-08
 
 - Viewers no longer see General Notes or Month Notes: the panels and top-bar button are gone, the server stops sending them the note text, Viewers can no longer add note comments, and note activity is hidden from their activity bell. Calendar day notes are unchanged. The tour skips those steps for Viewers.

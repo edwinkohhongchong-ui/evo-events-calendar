@@ -532,6 +532,11 @@ function EventModalInner({
     onDelete({ scope: "occurrence", event, originalDate: deleteOccurrenceTarget.originalDate });
   }
 
+  function handleDeleteFollowing() {
+    if (!event || !deleteOccurrenceTarget) return;
+    onDelete({ scope: "following", event, originalDate: deleteOccurrenceTarget.originalDate, lockToken });
+  }
+
   function handleDelete() {
     if (!event) return;
     onDelete({ scope: "series", event, lockToken });
@@ -730,9 +735,12 @@ function EventModalInner({
         />
       ) : step === "deleteScope" ? (
         <RecurringScopeDialog
-          title={`“${event?.name}” repeats ${event?.recurring?.toLowerCase()}. Delete only ${formatDateDisplay(deleteOccurrenceTarget?.occurrenceDate ?? eventDate)}, or every event in the series?`}
+          title={`“${event?.name}” repeats ${event?.recurring?.toLowerCase()}. Delete only ${formatDateDisplay(deleteOccurrenceTarget?.occurrenceDate ?? eventDate)}, this and every later event, or the whole series?`}
           optionALabel="Only this event"
           optionADescription="Removes just this date. The rest of the series stays."
+          optionMidLabel="This and following events"
+          optionMidDescription="Removes this date and every later one. Earlier dates stay."
+          onChooseMid={handleDeleteFollowing}
           optionBLabel="All events in the series"
           optionBDescription="Deletes every date of this recurring event, past and future. You can undo it right after."
           optionBDanger

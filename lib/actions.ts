@@ -15,6 +15,7 @@ import { EVENT_CONFLICT_MESSAGE } from "./eventConflict";
 import { insertEventRow, updateEventRow } from "./rowWrites";
 import { pickEventColumns, pickSeriesShiftColumns } from "./pickColumns";
 import { planSeriesShift } from "./seriesShift";
+import { planTruncateFollowing } from "./seriesTruncate";
 import { MAJOR_MIGRATION_HINT, isMissingMajorColumn, withMajor } from "./majorEvent";
 import { OWNER_MIGRATION_HINT, isMissingOwnerColumn, withOwner } from "./owner";
 
@@ -879,6 +880,57 @@ async function deleteOccurrenceImpl(event: EventRow, originalDate: string): Prom
   return affected;
 }
 
+// "This and following events" delete: ends the series at the last natural
+// occurrence before `originalDate` and removes the override/exception rows from
+// that date on. The first occurrence has nothing earlier to keep, so it is a
+// whole-series delete. The guarded events update goes first (atomic lock check);
+// if a later step fails, rollbackSplit puts back what was already applied.
+async function deleteFollowingImpl(event: EventRow, originalDate: string, expectedUpdatedAt?: string): Promise<AffectedRow[]> {
+  await requireRole("editor");
+  const failMessage = "Something went wrong deleting these events. Please try again.";
+  const [before, overridesRes, exceptionsRes] = await Promise.all([
+    fetchRow("events", event.id),
+    supabase.from("event_overrides").select("id, original_date").eq("event_id", event.id),
+    supabase.from("event_exceptions").select("id, original_date").eq("event_id", event.id),
+  ]);
+  if (!before) throw new Error("Event not found.");
+  if (overridesRes.error || exceptionsRes.error) {
+    console.error(overridesRes.error ?? exceptionsRes.error);
+    throw new Error(failMessage);
+  }
+  // Planned from the stored row, never the client's copy.
+  const plan = planTruncateFollowing(before as EventRow, originalDate, overridesRes.data ?? [], exceptionsRes.data ?? []);
+  if (plan.kind === "error") throw new Error(plan.error);
+  if (plan.kind === "wholeSeries") return deleteEventImpl(event.id, expectedUpdatedAt);
+
+  const updated = await updateEventRowGuarded(event.id, { repeat_until: plan.repeatUntil }, expectedUpdatedAt, failMessage, before);
+  const affected: AffectedRow[] = [{ table: "events", id: event.id, before, after: updated }];
+
+  const removeRows = async (table: "event_overrides" | "event_exceptions", ids: string[]) => {
+    if (ids.length === 0) return [];
+    const { data, error } = await supabase.from(table).delete().in("id", ids).select();
+    if (error) {
+      console.error(error);
+      throw new Error(failMessage);
+    }
+    return (data ?? []).map((row): AffectedRow => ({ table, id: row.id, before: row, after: null }));
+  };
+  const results = await Promise.allSettled([
+    removeRows("event_overrides", plan.overrideIds),
+    removeRows("event_exceptions", plan.exceptionIds),
+  ]);
+  for (const r of results) if (r.status === "fulfilled") affected.push(...r.value);
+  const failed = results.find((r) => r.status === "rejected");
+  if (failed) {
+    console.error("deleteFollowing failed part-way; rolling back");
+    await rollbackSplit(affected);
+    throw (failed as PromiseRejectedResult).reason;
+  }
+
+  await logActivity({ action: "deleted", entity: "event", entityId: event.id, label: String(before.name), itemDate: originalDate });
+  return affected;
+}
+
 // Public Server Actions: every one returns an ActionResult (see lib/actionResult.ts).
 export async function moveOccurrence(...args: Parameters<typeof moveOccurrenceImpl>) {
   return runAction(() => moveOccurrenceImpl(...args));
@@ -932,4 +984,8 @@ export async function shiftSeries(...args: Parameters<typeof shiftSeriesImpl>) {
 
 export async function deleteOccurrence(...args: Parameters<typeof deleteOccurrenceImpl>) {
   return runAction(() => deleteOccurrenceImpl(...args));
+}
+
+export async function deleteFollowing(...args: Parameters<typeof deleteFollowingImpl>) {
+  return runAction(() => deleteFollowingImpl(...args));
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { deleteEvent, deleteOccurrence } from "./actions";
+import { deleteEvent, deleteFollowing, deleteOccurrence } from "./actions";
 import { unwrap } from "./actionResult";
 import { isEventConflict } from "./eventConflict";
 import { DeleteRequest, deleteHideKey } from "./eventDelete";
@@ -41,11 +41,11 @@ export function useOptimisticDelete() {
         const affected =
           req.scope === "occurrence"
             ? unwrap(await deleteOccurrence(req.event, req.originalDate))
-            : unwrap(await deleteEvent(req.event.id, req.lockToken));
-        record(
-          req.scope === "occurrence" ? `Delete "${req.event.name}" (only this event)` : `Delete "${req.event.name}"`,
-          affected
-        );
+            : req.scope === "following"
+              ? unwrap(await deleteFollowing(req.event, req.originalDate, req.lockToken))
+              : unwrap(await deleteEvent(req.event.id, req.lockToken));
+        const suffix = req.scope === "occurrence" ? " (only this event)" : req.scope === "following" ? " (this and following events)" : "";
+        record(`Delete "${req.event.name}"${suffix}`, affected);
         startTransition(() => router.refresh());
       } catch (err) {
         setHidden((prev) => {

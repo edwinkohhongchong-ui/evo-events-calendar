@@ -6,6 +6,10 @@ interface RecurringScopeDialogProps {
   title: string;
   optionALabel: string;
   optionADescription: string;
+  // Optional middle option, shown between A and B (delete: "this and following").
+  optionMidLabel?: string;
+  optionMidDescription?: string;
+  onChooseMid?: () => void;
   optionBLabel: string;
   optionBDescription: string;
   // Styles option B as destructive (red) — used for "the whole series" on delete.
@@ -25,6 +29,9 @@ export default function RecurringScopeDialog({
   title,
   optionALabel,
   optionADescription,
+  optionMidLabel,
+  optionMidDescription,
+  onChooseMid,
   optionBLabel,
   optionBDescription,
   optionBDanger,
@@ -43,6 +50,12 @@ export default function RecurringScopeDialog({
           <div className="text-ui font-medium text-ink">{optionALabel}</div>
           <div className="text-body text-ink-2">{optionADescription}</div>
         </button>
+        {onChooseMid && (
+          <button type="button" onClick={onChooseMid} disabled={busy} className={`${optionCls} border-line-strong`}>
+            <div className="text-ui font-medium text-ink">{optionMidLabel}</div>
+            <div className="text-body text-ink-2">{optionMidDescription}</div>
+          </button>
+        )}
         <button
           type="button"
           onClick={onChooseB}
