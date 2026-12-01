@@ -7,7 +7,7 @@ export default function NotFound() {
       <div className="w-full rounded-card bg-surface p-8">
         <h1 className="text-title text-ink">Page not found</h1>
         <p className="mt-2 text-ui text-ink-2">
-          That page doesn&apos;t exist or the link is out of date.
+          This page doesn&apos;t exist.
         </p>
         <div className="mt-6 flex justify-center">
           <Link href="/" className={buttonClass("primary", "md")}>

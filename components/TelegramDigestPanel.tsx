@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import HelpTip from "./HelpTip";
 import { previewTelegramDigest, sendTelegramDigestTest } from "@/lib/telegramDigestActions";
 import {
   listTelegramDigests,
@@ -35,7 +36,7 @@ interface Props {
 type Editing = { row?: TelegramDigestRow; prefill?: DigestConfig } | null;
 
 const FIXED_TIME_NOTE =
-  "Sends around 7:30pm Singapore time on the chosen days (Vercel's free plan runs within the hour). If a send fails, it tries once more at about 8:30pm.";
+  "Sends around 7:30pm Singapore time on the chosen days. If a send fails, it tries once more at about 8:30pm.";
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong. Please try again.");
 
@@ -133,16 +134,16 @@ export default function TelegramDigestPanel({ initial, levels }: Props) {
   return (
     <section className="rounded-card bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-ui font-semibold text-ink">Your digests</h3>
+        <div className="flex items-center gap-2">
+          <h3 className="text-ui font-semibold text-ink">Your digests</h3>
+          <HelpTip topic="When digests send">{FIXED_TIME_NOTE}</HelpTip>
+        </div>
         {ready && (
           <Button size="sm" className="coarse:min-h-[44px]" onClick={() => { setError(null); setNotice(null); setEditing({}); }}>
             Add digest
           </Button>
         )}
       </div>
-      <p className="mt-1 text-body text-ink-2">
-        {FIXED_TIME_NOTE}
-      </p>
 
       {ready && failedDigests.length > 0 && (
         <p role="alert" className="mt-3 break-words rounded-ctl bg-danger/10 px-3 py-2 text-body font-medium text-danger">
@@ -193,9 +194,11 @@ export default function TelegramDigestPanel({ initial, levels }: Props) {
 
       {list && rows.length === 0 && (
         <div className="mt-3 rounded-ctl border border-line p-3">
-          <p className="text-body text-ink">
-            No digests are set up yet, so the default Sunday message is active: this month&rsquo;s events, plus a planning check for big events up to 8 weeks ahead.
-            {ready ? " Create a digest to choose your own days and content." : ""}
+          <p className="flex flex-wrap items-center gap-2 text-body text-ink">
+            <span>No digests yet. The default Sunday message is being sent.</span>
+            <HelpTip topic="Default Sunday message">
+              Lists this month&rsquo;s events, plus a planning check for big events up to 8 weeks ahead. Create a digest to choose your own days and content.
+            </HelpTip>
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {ready && (
@@ -223,7 +226,7 @@ export default function TelegramDigestPanel({ initial, levels }: Props) {
               {text}
             </pre>
           ))}
-          <p className="text-micro text-ink-2">Preview only. Nothing was sent.</p>
+          <p className="text-micro text-ink-2">Preview only. Nothing sent.</p>
         </div>
       )}
 

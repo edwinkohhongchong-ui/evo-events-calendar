@@ -1,5 +1,6 @@
 "use client";
 
+import HelpTip from "./HelpTip";
 import { useState, FormEvent } from "react";
 import { ChecklistTemplateWithItems } from "@/lib/types";
 import { saveChecklistTemplate, deleteChecklistTemplate } from "@/lib/checklistTemplateActions";
@@ -158,7 +159,12 @@ export default function ChecklistTemplateModal({
             </label>
 
             <div className="flex flex-col gap-3">
-              <span className={LABEL}>Items</span>
+              <div className="flex items-center gap-1.5">
+                <span className={LABEL}>Items</span>
+                <HelpTip topic="Items and repeats">
+                  &ldquo;Repeat&rdquo; makes numbered rows (a weekly check-in x4 becomes &ldquo;Week 1 of 4&rdquo; and so on). Due dates count from the event&rsquo;s date, so they move with it.
+                </HelpTip>
+              </div>
               {items.map((it, index) => {
                 const count = Math.max(1, Number(it.repeat_count) || 1);
                 const first = it.weeks_before.trim() === "" ? null : Math.max(0, Math.floor(Number(it.weeks_before) || 0));
@@ -234,10 +240,6 @@ export default function ChecklistTemplateModal({
               >
                 + Add another item
               </button>
-              <span className="text-micro text-ink-2">
-                &ldquo;Repeat&rdquo; makes numbered rows (a weekly check-in ×4 becomes &ldquo;— Week 1 of 4&rdquo;
-                and so on). Due dates are worked out from the event&rsquo;s date, so they move with it.
-              </span>
             </div>
           </form>
         ) : (

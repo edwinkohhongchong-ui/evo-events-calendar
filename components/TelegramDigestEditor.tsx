@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import ModalShell from "./ui/ModalShell";
 import Button from "./ui/Button";
 import ConfirmModal from "./ConfirmModal";
+import HelpTip from "./HelpTip";
 import { INPUT, LABEL, TEXTAREA } from "./ui/fieldStyles";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { unwrap } from "@/lib/actionResult";
@@ -36,8 +37,7 @@ interface Props {
   onChanged: (message: string) => void;
 }
 
-const FIXED_TIME_NOTE =
-  "Sends around 7:30pm Singapore time on the chosen days (Vercel's free plan runs once a day, within the hour).";
+const FIXED_TIME_NOTE = "Sends around 7:30pm Singapore time on the chosen days.";
 
 const chip = (on: boolean) =>
   `inline-flex min-h-[36px] coarse:min-h-[44px] items-center justify-center rounded-pill border px-3.5 text-body font-medium transition-colors ${
@@ -178,7 +178,6 @@ export default function TelegramDigestEditor({ row, prefill, levels, isLastDiges
     <>
       <ModalShell
         title={row ? "Edit digest" : "Add digest"}
-        subtitle="Choose what the bot posts to the group, and when."
         onClose={onClose}
         widthClass="max-w-xl"
         footer={
@@ -213,7 +212,7 @@ export default function TelegramDigestEditor({ row, prefill, levels, isLastDiges
           </label>
 
           <fieldset>
-            <legend className={LABEL}>Send on</legend>
+            <legend className={`${LABEL} flex items-center gap-1.5`}>Send on <HelpTip topic="Send time">{FIXED_TIME_NOTE}</HelpTip></legend>
             <div className="mt-1 flex flex-wrap gap-1.5">
               {WEEKDAY_ORDER.map((d) => (
                 <button key={d} type="button" aria-pressed={days.includes(d)} onClick={() => toggleDay(d)} className={`${chip(days.includes(d))} min-w-[44px]`}>
@@ -221,7 +220,6 @@ export default function TelegramDigestEditor({ row, prefill, levels, isLastDiges
                 </button>
               ))}
             </div>
-            <p className="mt-1.5 text-micro text-ink-2 break-words">{FIXED_TIME_NOTE}</p>
           </fieldset>
 
           <fieldset>
@@ -280,7 +278,12 @@ export default function TelegramDigestEditor({ row, prefill, levels, isLastDiges
           </fieldset>
 
           <fieldset>
-            <legend className={LABEL}>Planning check</legend>
+            <legend className={`${LABEL} flex items-center gap-1.5`}>
+              Planning check
+              <HelpTip topic="Planning check">
+                Adds a reminder for events marked &ldquo;Big event&rdquo; coming up within the weeks you set. The checklist option lists each event&rsquo;s open items, owners and due dates; a repeating event shows it once.
+              </HelpTip>
+            </legend>
             <label className={checkRow}>
               <input type="checkbox" checked={big} onChange={(e) => setBig(e.target.checked)} className="h-4 w-4" />
               Big events planning check
@@ -302,12 +305,7 @@ export default function TelegramDigestEditor({ row, prefill, levels, isLastDiges
             )}
             <label className={checkRow}>
               <input type="checkbox" checked={checklist} onChange={(e) => setChecklist(e.target.checked)} className="h-4 w-4" />
-              <span>
-                Show each event&apos;s checklist (open items, owners, due dates)
-                <span className="block text-xs font-normal opacity-70">
-                  Lists the checklist added when the event was created. A repeating event shows it once.
-                </span>
-              </span>
+              Show each event&apos;s checklist
             </label>
           </fieldset>
 
@@ -322,7 +320,7 @@ export default function TelegramDigestEditor({ row, prefill, levels, isLastDiges
 
           <div className="flex flex-col gap-1">
             <div className={`${LABEL} flex items-center justify-between`}>
-              Preview
+              <span>Preview <span className="font-normal">(nothing is sent)</span></span>
               {previewBusy && <span className="font-normal">Updating…</span>}
             </div>
             {previewError ? (
@@ -336,14 +334,15 @@ export default function TelegramDigestEditor({ row, prefill, levels, isLastDiges
                 ))}
               </div>
             )}
-            <p className="text-micro text-ink-2">Preview only. Nothing is sent.</p>
           </div>
 
           <div className="flex flex-col gap-2 rounded-card border border-line p-3">
-            <div className="text-body font-medium text-ink">Edit the message for the next send</div>
+            <div className="flex items-center gap-2 text-body font-medium text-ink">
+              Edit the message for the next send
+              <HelpTip topic="Editing the message">Your wording is used once for the next send, then the digest goes back to automatic.</HelpTip>
+            </div>
             {override === null ? (
               <>
-                <p className="text-micro text-ink-2">Start from the automatic message and change the wording yourself.</p>
                 <div>
                   <Button size="sm" variant="secondary" onClick={loadAutoText} loading={overrideBusy}>
                     Edit the message
@@ -360,7 +359,6 @@ export default function TelegramDigestEditor({ row, prefill, levels, isLastDiges
                   aria-label="Message for the next send"
                   className="w-full rounded-card border border-line-strong bg-canvas px-3 py-2 font-mono text-body text-ink"
                 />
-                <p className="text-micro text-ink-2">Used once for the next send, then goes back to automatic.</p>
                 <div className="flex flex-wrap gap-x-4">
                   <button type="button" onClick={loadAutoText} disabled={overrideBusy} className="min-h-[36px] coarse:min-h-[44px] text-body font-medium text-navy hover:underline">
                     Reset to auto-generated

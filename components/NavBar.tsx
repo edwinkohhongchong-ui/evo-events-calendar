@@ -59,8 +59,8 @@ const CHECKLISTS: Group = {
   label: "Checklists",
   icon: <CheckSquareIcon />,
   items: [
-    { href: "/checklist", label: "Calendar Checklist", caption: "Year-planning list: is everything covered?", icon: <CheckSquareIcon />, tour: "nav-calendar-checklist" },
-    { href: "/checklist-templates", label: "Event Template Checklist", caption: "Reusable lists you add to events", icon: <ListChecksIcon />, tour: "nav-event-template-checklist" },
+    { href: "/checklist", label: "Calendar Checklist", caption: "Year-planning list", icon: <CheckSquareIcon />, tour: "nav-calendar-checklist" },
+    { href: "/checklist-templates", label: "Event Template Checklist", caption: "Reusable lists for events", icon: <ListChecksIcon />, tour: "nav-event-template-checklist" },
   ],
 };
 const ADMIN: Group = {
@@ -81,21 +81,19 @@ const EXPORT: Group = {
     {
       href: "/api/export/ics",
       label: "Add to Calendar (.ics)",
-      caption: "For Apple Calendar or Google Calendar",
+      caption: "Apple or Google Calendar",
       icon: <CalendarPlusIcon />,
       external: true,
     },
     {
       href: "/export",
       label: "Export Document (PDF/Word)",
-      caption: "Pick a date range and categories",
       icon: <FileTextIcon />,
       tour: "nav-export-document",
     },
     {
       href: "/export/calendar",
       label: "Print Calendar",
-      caption: "Pick months, one per page",
       icon: <PrinterIcon />,
     },
   ],

@@ -143,8 +143,7 @@ function NewYearPageInner() {
       {phase.kind === "form" && (
         <div className="flex max-w-sm flex-col gap-4 rounded-card bg-surface p-5">
           <p className="text-body text-ink-2">
-            Fetches Singapore public holidays from Calendarific for review. Nothing is written to
-            your calendar until you approve it below.
+            Fetches Singapore public holidays to review. Nothing is saved until you approve it.
           </p>
           <label className={`flex flex-col gap-1 ${LABEL}`}>
             Year
@@ -182,8 +181,7 @@ function NewYearPageInner() {
             Calendarific returned 0 holidays for SG/{phase.year}
           </p>
           <p>
-            That&apos;s unusual — double check the year, or that your API key/plan supports this
-            year, rather than assume there genuinely are none.
+            That&apos;s unusual. Check the year, or that your API key/plan supports it.
           </p>
           <Button variant="secondary" size="sm" className="mt-4" onClick={() => setPhase({ kind: "form" })}>
             Back

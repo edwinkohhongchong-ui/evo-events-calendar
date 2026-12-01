@@ -24,9 +24,7 @@ export default async function UpdateCalendarPage() {
       </Link>
       <h1 className="text-xl font-semibold text-navy mt-2 mb-4">Update Calendar — {year}</h1>
       <p className="mb-4 text-body text-ink-2">
-        For each institution, open its calendar in a new tab and enter the current exam/term
-        dates. The proposed School Schedule / Exam Period season below each group updates live as
-        you fill things in.
+        Open each institution&rsquo;s calendar and enter its current exam/term dates.
       </p>
       <UpdateCalendarForm year={year} seasons={seasons} initialSourceDates={sourceDates} />
     </main>

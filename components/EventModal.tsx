@@ -37,6 +37,7 @@ import { CheckSquareIcon, ChevronIcon, MapPinIcon, RepeatIcon, StickyNoteIcon, C
 import { useLevelColor } from "@/lib/levelColorContext";
 import { dotStyle } from "@/lib/colorStyle";
 import RecurringScopeDialog from "./RecurringScopeDialog";
+import HelpTip from "./HelpTip";
 import EventChecklist from "./EventChecklist";
 
 interface EventModalProps {
@@ -561,8 +562,8 @@ function EventModalInner({
   const subtitle =
     isRecurringSeries && step === "form" && !confirmDelete
       ? canChooseScope
-        ? "Part of a recurring series — you'll choose whether changes apply to just this event or this and future ones."
-        : "Editing the recurring pattern — changes apply to the whole series."
+        ? "Part of a repeating series. You'll choose how far changes apply."
+        : "Changes apply to the whole series."
       : undefined;
 
   const deleteButton = (
@@ -724,9 +725,9 @@ function EventModalInner({
         <RecurringScopeDialog
           title={`Apply this change to just “${name}” on ${eventDate}, or to this and all future occurrences?`}
           optionALabel="Only this event"
-          optionADescription="Pulls this one occurrence out on its own — the rest of the series is unaffected."
+          optionADescription="The rest of the series is unaffected."
           optionBLabel="This and all future events"
-          optionBDescription="Occurrences before this date keep their old values; this one and everything after gets the new ones."
+          optionBDescription="Earlier dates keep their old values."
           busy={saving}
           error={formError}
           onCancel={() => setStep("form")}
@@ -737,12 +738,12 @@ function EventModalInner({
         <RecurringScopeDialog
           title={`“${event?.name}” repeats ${event?.recurring?.toLowerCase()}. Delete only ${formatDateDisplay(deleteOccurrenceTarget?.occurrenceDate ?? eventDate)}, this and every later event, or the whole series?`}
           optionALabel="Only this event"
-          optionADescription="Removes just this date. The rest of the series stays."
+          optionADescription="Removes just this date."
           optionMidLabel="This and following events"
-          optionMidDescription="Removes this date and every later one. Earlier dates stay."
+          optionMidDescription="Removes this date and every later one."
           onChooseMid={handleDeleteFollowing}
           optionBLabel="All events in the series"
-          optionBDescription="Deletes every date of this recurring event, past and future. You can undo it right after."
+          optionBDescription="Deletes every date, past and future. You can undo it right after."
           optionBDanger
           busy={saving}
           error={formError}
@@ -843,17 +844,19 @@ function EventModalInner({
             />
             {eventType === "Gathering" && (
               <span className="text-micro text-ink-2">
-                Filled in from the gathering type and preacher — change it only if needed.
+                Auto-filled. Edit if needed.
               </span>
             )}
           </label>
 
           {eventType === "Event" && (
-            <div
-              className="flex flex-wrap items-center gap-2"
-              title="Adds a prefix to the name, e.g. Youth + Poly saves as “YP: …”"
-            >
-              <span className={LABEL}>Pastoral focus</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1">
+                <span className={LABEL}>Pastoral focus</span>
+                <HelpTip topic="Pastoral focus">
+                  Adds a prefix to the name, e.g. Youth + Poly saves as &ldquo;YP: &hellip;&rdquo;.
+                </HelpTip>
+              </span>
               {(
                 [
                   ["youth", "Youth"],
@@ -955,9 +958,7 @@ function EventModalInner({
                 ))}
               </select>
               {suggestedTemplate && checklistTemplateId === suggestedTemplate.id && checklistChoice === null && (
-                <span className="text-micro text-ink-2">
-                  Suggested for this type of event. Choose &ldquo;No checklist&rdquo; if you don&rsquo;t need one.
-                </span>
+                <span className="text-micro text-ink-2">Suggested for this event type.</span>
               )}
             </label>
           )}
@@ -1036,7 +1037,7 @@ function EventModalInner({
                     onChange={(e) => setOwner(e.target.value)}
                     maxLength={OWNER_MAX}
                     list="event-owner-options"
-                    placeholder="Who is responsible (optional)"
+                    placeholder="Person responsible"
                     autoComplete="off"
                     className={INPUT}
                   />
@@ -1078,15 +1079,10 @@ function EventModalInner({
                     />
                   </label>
                 </div>
-                {canChooseScope && (
-                  <p className="-mt-2 text-micro text-ink-2">
-                    The repeat pattern only changes if you choose &ldquo;this and all future events&rdquo; when saving.
-                  </p>
-                )}
                 {recurring !== "None" && !repeatUntil && (
                   <div className="-mt-2 flex flex-col gap-1.5 rounded-ctl bg-warn/10 p-3">
                     <span className="text-body text-warn">
-                      No end date — this event will repeat forever until removed.
+                      No end date: this will repeat until you remove it.
                     </span>
                     <label className="flex items-center gap-2 text-body text-ink">
                       <input
@@ -1099,15 +1095,15 @@ function EventModalInner({
                   </div>
                 )}
 
-                <label className="flex flex-col gap-0.5">
-                  <span className="flex items-center gap-2 text-body text-ink">
+                <div className="flex items-center gap-2">
+                  <label className="flex items-center gap-2 text-body text-ink">
                     <input type="checkbox" checked={isMajor} onChange={(e) => setIsMajor(e.target.checked)} />
-                    Big event — ask the team ahead
-                  </span>
-                  <span className="text-micro text-ink-2">
-                    Shows in the Sunday Telegram message as a planning check up to 8 weeks before.
-                  </span>
-                </label>
+                    Big event
+                  </label>
+                  <HelpTip topic="Big event">
+                    Adds a planning check to the Sunday Telegram message, up to 8 weeks before.
+                  </HelpTip>
+                </div>
 
                 <label className="flex flex-col gap-1">
                   <span className={`${LABEL} flex items-center gap-1`}>
@@ -1117,7 +1113,7 @@ function EventModalInner({
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     rows={2}
-                    placeholder="Remarks or details anyone can see when they open this event (optional)"
+                    placeholder="Details anyone can see (optional)"
                     className={TEXTAREA}
                   />
                 </label>

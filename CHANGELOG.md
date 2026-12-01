@@ -8,6 +8,11 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.156 — 2026-12-01
+
+- Added a small "?" help tip that shows an explanation on hover (desktop) or on tap or keyboard focus (phone). It closes with Escape or a click outside, and never prints.
+- Trimmed the wording across the app: instructions that only repeated the label were removed, long text was shortened, and the useful explanations (Big event, Pastoral focus, digests, imports, checklists, admin pages) moved behind a "?". Warnings about deleting, errors and security notes stay visible.
+
 ## v2.154 — 2026-12-01
 
 - Fixed the GitHub "check" job failing on v2.150, v2.151 and v2.153: the new login tests timed out on GitHub's slower machines because they simulated the login wait with a fake clock. The tests now skip the wait and no longer use a fake clock. No change to how the app behaves.

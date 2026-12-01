@@ -99,7 +99,7 @@ export default function EventChecklist({ event, ownerOptions = [] }: { event: Ev
   }, [repeating, isEditor, event.gathering_type]);
 
   if (repeating) {
-    return isEditor ? <p className="text-micro text-ink-2">Checklists aren&rsquo;t available on repeating events yet.</p> : null;
+    return isEditor ? <p className="text-micro text-ink-2">No checklists on repeating events yet.</p> : null;
   }
   if (items === null) return null;
 
@@ -480,7 +480,7 @@ export default function EventChecklist({ event, ownerOptions = [] }: { event: Ev
           {isEditor && <li className="border-t border-line px-4 py-2.5">{addForm}</li>}
           {items[0]?.source_template && (
             <li className="px-4 py-2 text-micro text-ink-2">
-              Copied from &ldquo;{items[0].source_template}&rdquo;. Changing the template later does not change this list.
+              Copied from &ldquo;{items[0].source_template}&rdquo;. Later template edits don&rsquo;t change it.
             </li>
           )}
         </ul>
@@ -491,8 +491,8 @@ export default function EventChecklist({ event, ownerOptions = [] }: { event: Ev
           {!hasItems ? (
             <>
               {picker}
-              {suggestedName && templateId && <p className="text-micro text-ink-2">Suggested for this type of event: {suggestedName}.</p>}
-              <p className="text-micro text-ink-2">Or add your own items (no template needed):</p>
+              {suggestedName && templateId && <p className="text-micro text-ink-2">Suggested: {suggestedName}.</p>}
+              <p className="text-micro text-ink-2">Or add your own items:</p>
               {addForm}
             </>
           ) : (

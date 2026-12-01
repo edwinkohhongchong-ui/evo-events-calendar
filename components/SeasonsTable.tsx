@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SeasonModal from "./SeasonModal";
 import ConfirmModal from "./ConfirmModal";
+import HelpTip from "./HelpTip";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { deleteSeason } from "@/lib/seasonActions";
 import { useUndo } from "@/lib/undo/UndoProvider";
@@ -94,24 +95,22 @@ export default function SeasonsTable({ seasons }: { seasons: SeasonRow[] }) {
             ))}
           </select>
         </label>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/seasons/update-calendar"
-            className={buttonClass("secondary", "sm")}
-            title="Manually enter this year's exam/term dates for each institution — there's no API for these, so this is an entry assist, not a live fetch"
-          >
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/seasons/update-calendar" className={buttonClass("secondary", "sm")}>
             Update Calendar
           </Link>
+          <HelpTip topic="Update Calendar">
+            Enter this year&rsquo;s exam and term dates for each institution. There&rsquo;s no automatic lookup for these.
+          </HelpTip>
           <Link href="/seasons/new-year" className={buttonClass("secondary", "sm")}>
             Start a New Year
           </Link>
-          <Link
-            href="/seasons/import"
-            className={buttonClass("secondary", "sm")}
-            title="Upload the yearly education schedule (Word) or the old events calendar (Excel) and review what it would add or change"
-          >
+          <Link href="/seasons/import" className={buttonClass("secondary", "sm")}>
             Import schedules
           </Link>
+          <HelpTip topic="Import schedules">
+            Upload the education schedule (Word) or the old events calendar (Excel), then review what it would add or change.
+          </HelpTip>
           <Button size="sm" icon={<PlusIcon className="!h-4 !w-4" />} onClick={() => setModal({ type: "add" })}>
             Add Season
           </Button>

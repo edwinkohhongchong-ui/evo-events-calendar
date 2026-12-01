@@ -13,6 +13,7 @@ import { useUndo } from "@/lib/undo/UndoProvider";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import ConfirmDialog from "./ConfirmDialog";
 import { unwrap } from "@/lib/actionResult";
+import HelpTip from "./HelpTip";
 import ModalShell from "./ui/ModalShell";
 import Button from "./ui/Button";
 import { INPUT, TEXTAREA, LABEL } from "./ui/fieldStyles";
@@ -194,9 +195,13 @@ export default function ChecklistModal({
                 </select>
               </label>
             </div>
-            <label className="flex flex-col gap-1">
-              <span className={LABEL}>Linked event</span>
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="cl-linked-event" className={LABEL}>Linked event</label>
+                <HelpTip topic="Linked event">&ldquo;Check Calendar&rdquo; uses the link to confirm this is actually scheduled.</HelpTip>
+              </div>
               <select
+                id="cl-linked-event"
                 value={linkedEventId}
                 onChange={(e) => setLinkedEventId(e.target.value)}
                 className={INPUT}
@@ -208,10 +213,7 @@ export default function ChecklistModal({
                   </option>
                 ))}
               </select>
-              <span className="text-micro text-ink-2">
-                Used by &ldquo;Check Calendar&rdquo; to confirm this is actually scheduled.
-              </span>
-            </label>
+            </div>
             <label className="flex flex-col gap-1">
               <span className={LABEL}>Notes</span>
               <textarea
@@ -221,9 +223,13 @@ export default function ChecklistModal({
                 rows={2}
               />
             </label>
-            <label className="flex flex-col gap-1">
-              <span className={LABEL}>Automated check</span>
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="cl-auto-check" className={LABEL}>Automated check</label>
+                <HelpTip topic="Automated check">&ldquo;Check Calendar&rdquo; runs this rule and adds a flag to the notes if it fails.</HelpTip>
+              </div>
               <select
+                id="cl-auto-check"
                 value={autoCheckType}
                 onChange={(e) => setAutoCheckType(e.target.value)}
                 className={INPUT}
@@ -233,11 +239,7 @@ export default function ChecklistModal({
                   All school holidays present for this month
                 </option>
               </select>
-              <span className="text-micro text-ink-2">
-                Run by &ldquo;Check Calendar&rdquo; — flags this item&rsquo;s notes if the rule
-                doesn&rsquo;t pass.
-              </span>
-            </label>
+            </div>
 
           </form>
         ) : (

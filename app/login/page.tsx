@@ -47,7 +47,6 @@ export default function LoginPage() {
       >
         <div className="mb-1 text-center">
           <h1 className="text-[28px] font-semibold leading-8 tracking-tight text-navy">+EVO Events</h1>
-          <p className="mt-1 text-body text-ink-2">Choose your access level and enter the passcode.</p>
         </div>
 
         <div

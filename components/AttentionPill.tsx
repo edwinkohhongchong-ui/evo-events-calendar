@@ -186,7 +186,7 @@ export default function AttentionPill({ rows, onOpenEvent }: { rows: OpenCheckli
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   maxLength={OWNER_MAX}
-                  placeholder="Your name, as it appears under Owner"
+                  placeholder="Your name"
                   aria-label="Your name"
                   className="min-h-[36px] min-w-0 flex-1 rounded-ctl border border-line bg-surface px-2.5 text-body text-ink"
                 />

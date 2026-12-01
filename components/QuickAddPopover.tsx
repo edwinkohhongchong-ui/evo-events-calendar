@@ -26,6 +26,7 @@ import {
   writeLastQuickLevel,
 } from "@/lib/quickAdd";
 import Button from "./ui/Button";
+import HelpTip from "./HelpTip";
 import { INPUT, LABEL } from "./ui/fieldStyles";
 
 export interface QuickAddDraft {
@@ -253,9 +254,13 @@ export default function QuickAddPopover({ date: initialDate, anchor, levels, onC
             className="flex flex-wrap items-center gap-2"
             role="group"
             aria-label="Pastoral focus"
-            title="Adds a prefix to the name, e.g. Youth + Poly saves as “YP: …”"
           >
-            <span className={LABEL}>Pastoral focus</span>
+            <span className="inline-flex items-center gap-1">
+              <span className={LABEL}>Pastoral focus</span>
+              <HelpTip topic="Pastoral focus">
+                Adds a prefix to the name, e.g. Youth + Poly saves as &ldquo;YP: &hellip;&rdquo;.
+              </HelpTip>
+            </span>
             {PASTORAL_PILLS.map(([key, label]) => (
               <button
                 key={key}

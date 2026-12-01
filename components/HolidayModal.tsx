@@ -171,7 +171,7 @@ export default function HolidayModal({
                   onChange={(e) => setDetails(e.target.value)}
                   maxLength={DAY_NOTE_DETAILS_MAX}
                   rows={2}
-                  placeholder="Remarks anyone can see when they click this holiday"
+                  placeholder="Visible to everyone"
                   className={TEXTAREA}
                 />
               </label>

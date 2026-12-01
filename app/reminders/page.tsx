@@ -11,17 +11,16 @@ import InstructionsPanel from "@/components/InstructionsPanel";
 export const dynamic = "force-dynamic";
 
 const DIGEST_INSTRUCTIONS = [
-  "The bot posts digests to the Telegram group by itself. Click \"Add digest\" (or \"Create from the default\"), pick the days to send on, what to cover (rest of the month, this week, or the next days), which events and categories to list, and whether to add the planning check for events marked \"Big event.\" The preview shows the exact message as you change things.",
-  "To change one message, click \"Edit the message\" inside a digest, change the wording and save: it is used once for the next send, then goes back to automatic. \"Skip the next send\" holds one back, and \"Send now\" posts it straight away.",
-  "Sends happen around 7:30pm Singapore time on the chosen days (Vercel's free plan runs once a day, within the hour). Until you add a digest, the default Sunday message is sent. Setup steps are in ONBOARDING.md.",
+  "Click \"Add digest\", then pick the days, what to cover, which events to list, and whether to add the planning check for \"Big event\"s. The preview updates as you go.",
+  "\"Edit the message\" changes only the next send. \"Skip the next send\" holds one back. \"Send now\" posts it straight away.",
+  "Sends go out around 7:30pm Singapore time. Until you add a digest, the default Sunday message is sent.",
 ];
 
 const REMINDER_INSTRUCTIONS = [
-  "Pick a saved template under \"Reminder template,\" or leave it on Freeform and write your own intro text.",
-  "Tick which upcoming events to include, then type a Telegram handle and click \"Open in Telegram\" to send the drafted message yourself — nothing sends automatically.",
-  "Edit the \"Message\" box directly any time; your own wording stays put until you click \"Reset to auto-generated.\"",
-  "Click \"Add Template\" to save your current handle, intro, and lookahead range for reuse next time.",
-  "To attach a checklist to an event in the drafted message, pick one in the event's \"Checklist template\" dropdown. To write or edit those reusable lists, open ☰ → Checklists → Event Template Checklist. They are separate from the Calendar Checklist and never update it.",
+  "Pick a template or stay on Freeform, tick the events to include, then click \"Open in Telegram\" and send it yourself.",
+  "Your edits to the Message stay until you click \"Reset to auto-generated\".",
+  "\"Add Template\" saves the current handle, intro and day range for next time.",
+  "Event checklist templates are edited under ☰ → Checklists → Event Template Checklist. They never update the Calendar Checklist.",
 ];
 
 export default async function RemindersPage() {
@@ -49,10 +48,7 @@ export default async function RemindersPage() {
       <RemindersForm templates={templates} checklistTemplates={checklistTemplates} openChecklistRows={openChecklistRows} />
       {isEditor && (
         <div className="rounded-card bg-surface p-4">
-          <p className="text-body text-ink-2">
-            Checklist templates now live under <span className="font-medium text-ink">Event Template Checklist</span> in the menu (☰ → Checklists).
-          </p>
-          <Link href="/checklist-templates" className="mt-1 inline-block text-body font-medium text-navy hover:underline coarse:py-3">
+          <Link href="/checklist-templates" className="inline-block text-body font-medium text-navy hover:underline coarse:py-3">
             Open Event Template Checklist &rarr;
           </Link>
         </div>
@@ -66,7 +62,7 @@ export default async function RemindersPage() {
       id: "digest",
       label: "Scheduled Digest",
       title: "Scheduled Digest",
-      description: "Messages the bot posts to the Telegram group by itself, on the days you choose.",
+      description: "Posted to the Telegram group automatically.",
       content: digestContent,
     });
   }
@@ -74,7 +70,7 @@ export default async function RemindersPage() {
     id: "reminders",
     label: "Reminders",
     title: "Reminders",
-    description: "Draft a message and open it in Telegram yourself. Nothing here sends automatically.",
+    description: "Draft a message, then send it yourself from Telegram.",
     content: remindersContent,
   });
 

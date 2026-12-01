@@ -19,11 +19,7 @@ export default function LevelsTable({ levels }: { levels: LevelRow[] }) {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-body text-ink-2">
-          These are the event categories shown in the calendar legend, the Add Event form, and the
-          list below the calendar.
-        </p>
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-3">
         <Button size="sm" icon={<PlusIcon className="!h-4 !w-4" />} onClick={() => setModal({ type: "add" })}>
           Add Category
         </Button>

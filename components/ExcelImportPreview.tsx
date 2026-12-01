@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ConfirmModal from "./ConfirmModal";
+import HelpTip from "./HelpTip";
 import Button, { buttonClass } from "./ui/Button";
 import Pill, { PillVariant } from "./ui/Pill";
 import { ChevronIcon, CopyIcon, PencilIcon } from "./icons";
@@ -294,9 +295,12 @@ export default function ExcelImportPreview({ result, onReset }: { result: ExcelP
           {counts.new} new, {counts.changed} changed, {counts.unchanged} unchanged, {counts.possibleDuplicates} possible{" "}
           {counts.possibleDuplicates === 1 ? "duplicate" : "duplicates"}, {counts.needAttention} need attention
         </p>
-        <p className="mt-1 text-micro text-ink-3">
+        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-micro text-ink-3">
           {counts.byKind.event} events, {counts.byKind.season} seasons, {counts.byKind.holiday} observances, {counts.byKind.checklist} checklist items. Nothing is saved
-          until you click Apply. Rows that need attention are flagged; fix or untick them first.
+          until you click Apply.
+          <HelpTip topic="flagged rows">
+            Rows that need attention are flagged. Fix them or untick them first. Rows marked &ldquo;Possible duplicate&rdquo; or &ldquo;Matched by name&rdquo; start unticked, so check them before ticking.
+          </HelpTip>
         </p>
         {result.truncated && (
           <p className="mt-1 text-micro text-warn">Some very long cell text was cut short when the workbook was read.</p>
@@ -336,12 +340,11 @@ export default function ExcelImportPreview({ result, onReset }: { result: ExcelP
 
       {unknownLevel.length > 0 && (
         <div className="mb-3 rounded-card bg-surface p-4">
-          <p className="text-body font-medium text-ink">
+          <p className="flex items-center gap-1.5 text-body font-medium text-ink">
             {unknownLevel.length} new {unknownLevel.length === 1 ? "event has" : "events have"} no category yet ({scopeText})
-          </p>
-          <p className="mt-1 text-micro text-ink-3">
-            Choose a category and it is set on every new event in {scopeText} that has none, and those events are ticked. Events that already have a category, and events
-            in other months, are not changed.
+            <HelpTip topic="setting a category for all">
+              Sets the category on every new event in {scopeText} that has none, and ticks those events. Events that already have a category, and events in other months, are not changed.
+            </HelpTip>
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <select className={TOOLBAR_SELECT} value={bulkLevel} onChange={(e) => setBulkLevel(e.target.value)} aria-label="Category to set">
@@ -414,12 +417,14 @@ export default function ExcelImportPreview({ result, onReset }: { result: ExcelP
 
         {plan.checklist.length > 0 && !focusMonth && (
           <section className="mb-6">
-            <h2 className="mb-2 text-title text-navy">
-              Checklist <span className="text-body font-normal text-ink-3">({plan.checklist.length})</span>
+            <h2 className="mb-2 flex items-center gap-2 text-title text-navy">
+              <span>
+                Checklist <span className="text-body font-normal text-ink-3">({plan.checklist.length})</span>
+              </span>
+              <HelpTip topic="checklist import">
+                Not tied to a month. A changed item is never ticked for you, because it could overwrite progress someone already recorded.
+              </HelpTip>
             </h2>
-            <p className="mb-2 text-micro text-ink-3">
-              Not tied to a month. A changed item is never ticked for you: it could overwrite progress someone already recorded.
-            </p>
             {group("checklist", plan.checklist, "all")}
           </section>
         )}
@@ -427,7 +432,7 @@ export default function ExcelImportPreview({ result, onReset }: { result: ExcelP
 
       <Collapsible title={`In the calendar but not in the workbook (${missingTotal})`}>
         <p className="mb-2 text-micro text-ink-3">
-          These are already in your calendar for {plan.docYear ?? "this year"} but the workbook does not mention them. They are left as they are.
+          In your calendar for {plan.docYear ?? "this year"} but not in the workbook. Left as they are.
           {missingTotal > missingAll.length ? ` Showing the first ${missingAll.length}.` : ""}
         </p>
         <ul className="flex list-disc flex-col gap-1 pl-5 text-body text-ink-2">
@@ -864,7 +869,7 @@ function RowEditor({
       </div>
       {updating && (
         <p className="mt-2 text-micro text-ink-3">
-          This event is already in the calendar, so its name and date stay as they are. Only the time, category and notes are updated.
+          Already in the calendar: name and date stay. Only time, category and notes update.
         </p>
       )}
       <div className="mt-3 flex gap-2">

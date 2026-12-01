@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import ConfirmModal from "./ConfirmModal";
+import HelpTip from "./HelpTip";
 import Button, { buttonClass } from "./ui/Button";
 import Pill, { PillVariant } from "./ui/Pill";
 import { ChevronIcon, CopyIcon, PencilIcon } from "./icons";
@@ -249,8 +250,11 @@ export default function ScheduleImportPreview({ plan, onReset }: { plan: Schedul
           {counts.new} new, {counts.changed} changed, {counts.unchanged} unchanged, {counts.needAttention} need attention,{" "}
           {counts.ignored} ignored {counts.ignored === 1 ? "line" : "lines"}
         </p>
-        <p className="mt-1 text-micro text-ink-3">
-          Nothing is saved until you click Apply. Rows that need attention are flagged; fix or untick them first.
+        <p className="mt-1 flex items-center gap-1.5 text-micro text-ink-3">
+          Nothing is saved until you click Apply.
+          <HelpTip topic="flagged rows">
+            Rows that need attention are flagged. Fix them or untick them first. A row marked &ldquo;Fix first&rdquo; can&rsquo;t be ticked until it is corrected.
+          </HelpTip>
         </p>
       </div>
 
@@ -280,7 +284,7 @@ export default function ScheduleImportPreview({ plan, onReset }: { plan: Schedul
 
       <Collapsible title={`Not in the document (${missingCount})`}>
         <p className="mb-2 text-micro text-ink-3">
-          These are already in your calendar for {plan.docYear ?? "this year"} but the document does not mention them. They are left as they are.
+          In your calendar for {plan.docYear ?? "this year"} but not in the document. Left as they are.
         </p>
         <ul className="flex list-disc flex-col gap-1 pl-5 text-body text-ink-2">
           {[...plan.missingFromDocument.holidays, ...plan.missingFromDocument.seasons].map((m) => (
@@ -346,7 +350,7 @@ function HolidayCheckSummary({ check }: { check: NonNullable<SchedulePlan["holid
       </p>
       <Collapsible title={`Calendarific holidays not in the document (${check.notInDocument.length})`}>
         <p className="mb-2 text-micro text-ink-3">
-          Public holidays Calendarific lists that no row above covers. For information only; nothing is added.
+          Not covered by any row above. Nothing is added.
         </p>
         <ul className="flex list-disc flex-col gap-1 pl-5 text-body text-ink-2">
           {check.notInDocument.map((h) => (

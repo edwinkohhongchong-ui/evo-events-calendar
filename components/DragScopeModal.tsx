@@ -28,9 +28,9 @@ export default function DragScopeModal({ occurrence, targetDate, delta, onCancel
         <RecurringScopeDialog
           title={`“${event.name}” repeats ${event.recurring.toLowerCase()}. Move only ${formatDateDisplay(occurrence.occurrenceDate)} to ${formatDateDisplay(targetDate)}, or every event in the series?`}
           optionALabel="Only this event"
-          optionADescription="Moves just this date. The rest of the series stays where it is."
+          optionADescription="The rest of the series stays put."
           optionBLabel="All events in the series"
-          optionBDescription={`${seriesShiftDescription(event, delta)} You can undo it right after.`}
+          optionBDescription={`${seriesShiftDescription(event, delta)} You can undo it.`}
           busy={false}
           error={null}
           onCancel={onCancel}

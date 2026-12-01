@@ -78,9 +78,6 @@ export default function ChecklistTemplatesSection({
       </button>
       {open && (
         <div className="flex flex-col gap-2 border-t border-line p-4">
-          <p className="text-body text-ink-2">
-            Drop one into a drafted Telegram message (Admin → Reminders), or add it to an event from the event&rsquo;s details, where items can be ticked and given due dates (“weeks before”). This is separate from the Calendar Checklist, which it never changes.
-          </p>
           {templates.map((t) => (
             <div
               key={t.id}

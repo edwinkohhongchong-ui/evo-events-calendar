@@ -201,7 +201,7 @@ export default function SeasonModal({ mode, season, onClose, onSaved, onDeleted 
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={2}
-                  placeholder="Remarks or details anyone can see when they click this season (optional)"
+                  placeholder="Visible to everyone (optional)"
                   className={TEXTAREA}
                 />
               </label>

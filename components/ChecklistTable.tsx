@@ -1,5 +1,6 @@
 "use client";
 
+import HelpTip from "./HelpTip";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import ChecklistModal from "./ChecklistModal";
@@ -151,16 +152,18 @@ export default function ChecklistTable({
             ))}
           </select>
         </label>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
             size="sm"
             onClick={handleCheckCalendar}
             loading={checking}
-            title="Marks each linked item Done, and reverts to Not Started if its link is gone"
           >
             {checking ? "Checking…" : "Check Calendar"}
           </Button>
+          <HelpTip topic="Check Calendar">
+            Marks each linked item Done when its event is scheduled, and Not Started if the event is gone. It also runs any automated checks.
+          </HelpTip>
           <Button size="sm" icon={<PlusIcon className="!h-4 !w-4" />} onClick={() => setModal({ type: "add" })}>
             Add Item
           </Button>

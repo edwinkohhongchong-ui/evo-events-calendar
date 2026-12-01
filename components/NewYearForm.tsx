@@ -394,7 +394,7 @@ export default function NewYearForm({
                   />
                 </label>
                 <div className="text-micro text-ink-2 sm:ml-auto">
-                  Carried forward: same dates, one year later
+                  Same dates, one year later
                   <div className="text-ink-3">(was {item.originalName})</div>
                 </div>
               </div>
@@ -415,8 +415,7 @@ export default function NewYearForm({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-body text-ink-2">
-        Pick which {currentYear} seasons to carry forward into {nextYear}. Nothing is created
-        until you review and save.
+        Pick the {currentYear} seasons to carry into {nextYear}. Nothing is created until you save.
       </p>
       {currentYearSeasons.length === 0 && (
         <p className="text-body text-ink-2">No seasons found starting in {currentYear}.</p>

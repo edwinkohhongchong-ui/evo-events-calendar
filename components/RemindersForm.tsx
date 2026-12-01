@@ -15,6 +15,7 @@ import { unwrap } from "@/lib/actionResult";
 import Card from "./ui/Card";
 import Button from "./ui/Button";
 import IconButton from "./ui/IconButton";
+import HelpTip from "./HelpTip";
 import { INPUT, LABEL } from "./ui/fieldStyles";
 import { TABLE_CARD, TABLE, TH, TD, TR, EMPTY_CELL, ROW_ACTION } from "./ui/tableStyles";
 import { PlusIcon, TrashIcon } from "./icons";
@@ -245,12 +246,12 @@ export default function RemindersForm({ templates, checklistTemplates, openCheck
   return (
     <div className="flex flex-col gap-6">
       <Card padding="p-5" className="flex flex-col gap-4">
-        <h3 className="text-title text-ink">Draft a reminder</h3>
-        <p className="-mt-2 text-body text-ink-2">
-          This never sends anything by itself — it opens Telegram with the message pre-filled so
-          you can review and hit send yourself. The target must be a public channel/group/bot
-          username.
-        </p>
+        <div className="flex items-center gap-2">
+          <h3 className="text-title text-ink">Draft a reminder</h3>
+          <HelpTip topic="Draft a reminder">
+            Nothing is sent automatically. &ldquo;Open in Telegram&rdquo; opens the message pre-filled so you can review and send it. The handle must be a public channel, group or bot username.
+          </HelpTip>
+        </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
           <label className="flex flex-col gap-1">
@@ -269,7 +270,7 @@ export default function RemindersForm({ templates, checklistTemplates, openCheck
             </select>
           </label>
           <label className="flex flex-col gap-1">
-            <span className={LABEL}>Show events in the next (days)</span>
+            <span className={LABEL}>Next (days)</span>
             <input
               type="number"
               min={1}
@@ -291,28 +292,27 @@ export default function RemindersForm({ templates, checklistTemplates, openCheck
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className={LABEL}>Intro text (optional)</span>
+          <span className={LABEL}>Intro (optional)</span>
           <input
             value={introText}
             onChange={(e) => setIntroText(e.target.value)}
-            placeholder="Please prepare e-invites and confirm pastoral goals for next month."
+            placeholder="e.g. Please confirm pastoral goals for next month."
             className={INPUT}
           />
         </label>
 
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between">
-            <span className={LABEL}>
+            <span className={`${LABEL} inline-flex items-center gap-1.5`}>
               Events to include
-              <span className="font-normal text-ink-3"> — ⭐ pre-checked as important</span>
+              <HelpTip topic="Events to include">⭐ marks events flagged as important; they start ticked. Tick an event to give it a checklist template.</HelpTip>
             </span>
             {loadingEvents && <span className="text-micro text-ink-3">Loading…</span>}
           </div>
           <div className="rounded-card border border-line divide-y divide-line max-h-72 overflow-y-auto">
             {pickerEvents.length === 0 && !loadingEvents && (
               <p className="px-4 py-6 text-body text-ink-2 text-center">
-                No events in the next {lookaheadDays} days — try widening the range above if you
-                expected to see something (e.g. a Christmas/Easter event planned further out).
+                No events in the next {lookaheadDays} days. Try a longer range.
               </p>
             )}
             {pickerEvents.map((ev) => {
@@ -415,10 +415,10 @@ export default function RemindersForm({ templates, checklistTemplates, openCheck
       </Card>
 
       <Card padding="p-5" className="flex flex-col gap-3">
-        <h3 className="text-title text-ink">Overdue checklist items</h3>
-        <p className="-mt-1 text-body text-ink-2">
-          Copies a plain-text list of open overdue items, grouped by event, to paste wherever you like. Nothing is sent.
-        </p>
+        <div className="flex items-center gap-2">
+          <h3 className="text-title text-ink">Overdue checklist items</h3>
+          <HelpTip topic="Overdue checklist items">Copies open overdue items, grouped by event, as plain text to paste anywhere. Nothing is sent.</HelpTip>
+        </div>
         <div className="flex items-center gap-3">
           <Button variant="secondary" onClick={copyOverdueSummary}>
             Copy overdue summary

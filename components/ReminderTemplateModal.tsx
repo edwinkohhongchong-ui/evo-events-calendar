@@ -13,6 +13,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import { unwrap } from "@/lib/actionResult";
 import ModalShell from "./ui/ModalShell";
 import Button from "./ui/Button";
+import HelpTip from "./HelpTip";
 import { INPUT, TEXTAREA, LABEL } from "./ui/fieldStyles";
 
 interface ReminderTemplateModalProps {
@@ -133,44 +134,43 @@ export default function ReminderTemplateModal({
                 required
               />
             </label>
-            <label className="flex flex-col gap-1">
-              <span className={LABEL}>Default Telegram handle</span>
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="rt-handle" className={LABEL}>Default Telegram handle</label>
+                <HelpTip topic="Telegram handle">Must be a public channel, group or bot username. Private chats can&apos;t be opened from outside Telegram.</HelpTip>
+              </div>
               <input
+                id="rt-handle"
                 value={defaultHandle}
                 onChange={(e) => setDefaultHandle(e.target.value)}
                 placeholder="@tevo_leaders"
                 className={INPUT}
               />
-              <span className="text-micro text-ink-2">
-                Must be a public channel/group/bot username — private chats can&apos;t be
-                deep-linked to from outside Telegram.
-              </span>
-            </label>
+            </div>
             <label className="flex flex-col gap-1">
               <span className={LABEL}>Default message</span>
               <textarea
                 value={defaultMessage}
                 onChange={(e) => setDefaultMessage(e.target.value)}
-                placeholder="Please prepare e-invites and confirm pastoral goals for next month."
+                placeholder="e.g. Please confirm pastoral goals for next month."
                 className={TEXTAREA}
                 rows={3}
               />
             </label>
-            <label className="flex flex-col gap-1">
-              <span className={LABEL}>Default lookahead (days)</span>
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="rt-lookahead" className={LABEL}>Default lookahead (days)</label>
+                <HelpTip topic="Default lookahead">How many days ahead the event list shows when this template is picked. You can change it on the Reminders page.</HelpTip>
+              </div>
               <input
+                id="rt-lookahead"
                 type="number"
                 min={1}
                 value={lookaheadDays}
                 onChange={(e) => setLookaheadDays(e.target.value)}
                 className={INPUT}
               />
-              <span className="text-micro text-ink-2">
-                How many days ahead the event picker shows by default when this template is
-                selected — you can still widen or narrow it on the Reminders page itself.
-              </span>
-            </label>
-
+            </div>
           </form>
         ) : (
           <ConfirmDialog

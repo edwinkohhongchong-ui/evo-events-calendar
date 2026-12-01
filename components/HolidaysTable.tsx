@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import HolidayModal from "./HolidayModal";
 import ConfirmModal from "./ConfirmModal";
+import HelpTip from "./HelpTip";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { deleteHoliday } from "@/lib/holidayActions";
 import { useUndo } from "@/lib/undo/UndoProvider";
@@ -94,14 +95,16 @@ export default function HolidaysTable({ holidays }: { holidays: HolidayRow[] }) 
             ))}
           </select>
         </label>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/holidays/new-year?year=${todayDate().getFullYear()}`}
             className={buttonClass("secondary", "sm")}
-            title="Re-checks Singapore public holidays for the current year via Calendarific — shows any missing ones for your approval, doesn't touch what's already here"
           >
             Update Calendar
           </Link>
+          <HelpTip topic="Update Calendar">
+            Checks this year&rsquo;s Singapore public holidays and shows any that are missing. Nothing is added until you approve.
+          </HelpTip>
           <Link href="/holidays/new-year" className={buttonClass("secondary", "sm")}>
             Start a New Year
           </Link>
