@@ -7,6 +7,7 @@ import { format, addMonths, subMonths } from "date-fns";
 import { EventRow, LevelRow, OpenChecklistRow } from "@/lib/types";
 import AttentionPill from "./AttentionPill";
 import { useIsEditor } from "@/lib/roleContext";
+import MonthPicker from "./MonthPicker";
 import LevelModal from "./LevelModal";
 import LevelChips from "./LevelChips";
 import Button from "./ui/Button";
@@ -160,7 +161,7 @@ export default function CalendarHeader({ monthStart, levels, onAddClick, openChe
         ].join(" ")}
       >
         <div className="flex items-center gap-1 sm:gap-2">
-          <h1 className="text-title sm:text-display text-navy mr-1">{format(monthStart, "MMMM yyyy")}</h1>
+          <MonthPicker monthStart={monthStart} />
           <div className="flex items-center gap-0.5 print:hidden">
             <NavChevron
               href={prevHref}

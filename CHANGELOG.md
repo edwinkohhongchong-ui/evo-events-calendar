@@ -8,6 +8,11 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.153 — 2026-12-01
+
+- Click the month title (e.g. "July 2027") to open a month picker: year arrows and a grid of all 12 months, so you can jump straight to any month instead of stepping one at a time. Escape or a click outside closes it; arrow keys work inside it.
+- The month arrows and Today button no longer move around with the length of the month name; the title now has a steady width.
+
 ## v2.151 — 2026-12-01
 
 - Deleting a repeating event now offers a third choice, "This and following events": it removes the date you clicked and every later one, keeps the earlier dates, and clears any one-off changes on the removed dates. Choosing it on the first date of a series removes the whole series. Undo and Redo work for it.
