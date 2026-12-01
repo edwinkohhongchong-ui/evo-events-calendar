@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addMonths, format, subMonths } from "date-fns";
 import EventCardContent from "./EventCardContent";
-import { FlagIcon } from "./icons";
 import { DetailsMarker } from "./ui/DetailsText";
 import { DayData } from "@/lib/dayIndex";
 import { SeasonSegment } from "@/lib/seasonBars";
@@ -14,6 +13,7 @@ import { seasonBarStyle } from "@/lib/colorStyle";
 import { parseDateStr, todayStr, toDateStr } from "@/lib/dates";
 import { occurrenceKey } from "@/lib/occurrenceKey";
 import { useEventSearch } from "@/lib/eventSearchContext";
+import HolidayBadge from "./HolidayBadge";
 import { EventOccurrence, HolidayRow, SeasonRow } from "@/lib/types";
 
 interface MonthAgendaProps {
@@ -130,10 +130,9 @@ export default function MonthAgenda({
                   key={h.id}
                   type="button"
                   onClick={() => onHolidayClick(h)}
-                  className="inline-flex items-center gap-1 self-start text-left text-body text-ink-2"
+                  className="inline-flex max-w-full items-center gap-1 self-start text-left"
                 >
-                  <FlagIcon className="!h-3.5 !w-3.5 text-danger/70" />
-                  {h.name}
+                  <HolidayBadge holiday={h} large />
                   {h.details && <DetailsMarker />}
                 </button>
               ))}

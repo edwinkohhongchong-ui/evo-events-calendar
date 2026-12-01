@@ -241,6 +241,19 @@ html.printing body {
   .print-grid [data-date] > div:first-child {
     gap: 0 3px !important;
   }
+  .print-grid [data-date] .holiday-public {
+    font-size: 8px !important;
+    line-height: 10px !important;
+    padding: 0 2px !important;
+    border-width: 1px !important;
+    border-color: #000 !important;
+    background: transparent !important;
+    color: #000 !important;
+  }
+  .print-grid [data-date] .holiday-public svg {
+    width: 8px !important;
+    height: 8px !important;
+  }
   .print-grid [data-date] a {
     height: 11px !important;
     width: auto !important;
@@ -393,6 +406,19 @@ html.printing .print-grid [data-date] button[title="Add a note to this day"] {
 }
 html.printing .print-grid [data-date] > div:first-child {
   gap: 0 3px !important;
+}
+html.printing .print-grid [data-date] .holiday-public {
+  font-size: 8px !important;
+  line-height: 10px !important;
+  padding: 0 2px !important;
+  border-width: 1px !important;
+  border-color: #000 !important;
+  background: transparent !important;
+  color: #000 !important;
+}
+html.printing .print-grid [data-date] .holiday-public svg {
+  width: 8px !important;
+  height: 8px !important;
 }
 html.printing .print-grid [data-date] a {
   height: 11px !important;

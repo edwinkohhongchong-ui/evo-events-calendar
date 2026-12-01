@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { format } from "date-fns";
 import { useDndContext } from "@dnd-kit/core";
 import { HolidayRow, SeasonRow } from "@/lib/types";
+import { holidayBaseName, isOffInLieu, isPublicHoliday } from "@/lib/publicHoliday";
 import { parseDateStr } from "@/lib/dates";
 import Pill from "./ui/Pill";
 
@@ -110,11 +111,16 @@ const fmt = (d: string) => format(parseDateStr(d), "EEE d MMM yyyy");
 export function useHolidayPreview(holiday: HolidayRow) {
   return useInfoPreview(
     <>
-      <div className="text-ui font-semibold leading-snug">{holiday.name}</div>
+      <div className="text-ui font-semibold leading-snug">{holidayBaseName(holiday)}</div>
       <div className="text-ink-2">{fmt(holiday.holiday_date)}</div>
       <div>
-        <Pill variant="neutral">{holiday.type}</Pill>
+        <Pill variant={isPublicHoliday(holiday) ? "navy" : "neutral"}>
+          {isPublicHoliday(holiday) ? "Singapore public holiday" : holiday.type}
+        </Pill>
       </div>
+      {isOffInLieu(holiday) && (
+        <div className="text-ink-2">Day off in lieu of {holidayBaseName(holiday)}, which falls on a Sunday.</div>
+      )}
       {holiday.details && <PreviewDetails text={holiday.details} />}
     </>
   );

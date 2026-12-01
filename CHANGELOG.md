@@ -8,6 +8,11 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.158 — 2026-12-01
+
+- Singapore public holidays now stand out on the calendar: a bold outlined badge with a flag, a soft tint on the day and a rule along its top edge, on the month grid, the phone agenda and the hover card (which says "Singapore public holiday"). Other holidays and observances look as before, and printing stays readable in black and white.
+- Days off in lieu (a public holiday that falls on a Sunday, observed the next Monday) get the same highlight with a dashed badge and an "In lieu" tag. New migration 031 checks the Ministry of Manpower dates for 2026 and 2027: it moves Hari Raya Puasa 2026 to Sat 21 Mar if it is still on 20 Mar, and adds any missing public holiday or in-lieu Monday (including Mon 8 Feb 2027 for Chinese New Year). It only adds and never deletes. Run it in Supabase after this deploys (the app works before and after).
+
 ## v2.156 — 2026-12-01
 
 - Added a small "?" help tip that shows an explanation on hover (desktop) or on tap or keyboard focus (phone). It closes with Escape or a click outside, and never prints.

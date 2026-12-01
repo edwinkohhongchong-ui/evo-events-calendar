@@ -5,11 +5,12 @@ import { useDroppable } from "@dnd-kit/core";
 import Link from "next/link";
 import EventCard from "./EventCard";
 import DayNotes from "./DayNotes";
-import { FlagIcon } from "./icons";
+import HolidayBadge from "./HolidayBadge";
 import { DetailsMarker } from "./ui/DetailsText";
 import { useHolidayPreview } from "./InfoPreviewCard";
 import { DayData } from "@/lib/dayIndex";
 import { todayStr, toDateStr } from "@/lib/dates";
+import { isPublicHoliday } from "@/lib/publicHoliday";
 import { occurrenceKey } from "@/lib/occurrenceKey";
 import { EventOccurrence, HolidayRow } from "@/lib/types";
 
@@ -45,6 +46,7 @@ export default function DayCell({
   const { setNodeRef, isOver } = useDroppable({ id: dateStr });
   const [expanded, setExpanded] = useState(false);
 
+  const isPublic = (dayData?.holidays ?? []).some(isPublicHoliday);
   const occurrences = useMemo(() => dayData?.occurrences ?? [], [dayData]);
 
   // A notification link can point at an event hidden behind "+N more"
@@ -67,7 +69,9 @@ export default function DayCell({
       onClick={() => onDayClick(dateStr)}
       className={[
         "group/cell min-h-[160px] border-b border-r border-line [&:nth-child(7n)]:border-r-0 p-1.5 flex flex-col gap-1 cursor-pointer transition-[filter] duration-fast hover:brightness-[0.97]",
-        !isCurrentMonth ? "bg-canvas" : isSunday ? "bg-gold-50" : "bg-surface",
+        !isCurrentMonth ? "bg-canvas" : isSunday ? "bg-gold-50" : isPublic ? "bg-navy-50" : "bg-surface",
+        // Public holiday: navy top rule (also shows in black-and-white print); Sunday keeps its gold tint.
+        isPublic ? (isCurrentMonth ? "shadow-[inset_0_3px_0_0_#1F2A44]" : "shadow-[inset_0_3px_0_0_rgba(31,42,68,0.3)]") : "",
         isOver ? "ring-2 ring-inset ring-navy !bg-navy-50" : "",
       ].join(" ")}
     >
@@ -144,14 +148,12 @@ function HolidayLabel({
           hide();
           onHolidayClick(holiday);
         }}
-        aria-label={`${holiday.name}, ${holiday.type}${holiday.details ? ", has details" : ""}`}
+        aria-label={`${holiday.name}, ${isPublicHoliday(holiday) ? "public holiday" : holiday.type}${holiday.details ? ", has details" : ""}`}
         className={[
-          "inline-flex max-w-full min-w-0 items-center gap-0.5 text-micro hover:underline",
-          isCurrentMonth ? "text-ink-2" : "text-ink-3/60",
+          "inline-flex max-w-full min-w-0 items-center gap-0.5 hover:underline",
         ].join(" ")}
       >
-        <FlagIcon className="!h-3 !w-3 text-danger/70" />
-        <span className="truncate">{holiday.name}</span>
+        <HolidayBadge holiday={holiday} muted={!isCurrentMonth} />
         {holiday.details && <DetailsMarker className="print-hide" />}
       </button>
       {card}
