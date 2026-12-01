@@ -8,6 +8,10 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.154 — 2026-12-01
+
+- Fixed the GitHub "check" job failing on v2.150, v2.151 and v2.153: the new login tests timed out on GitHub's slower machines because they simulated the login wait with a fake clock. The tests now skip the wait and no longer use a fake clock. No change to how the app behaves.
+
 ## v2.153 — 2026-12-01
 
 - Click the month title (e.g. "July 2027") to open a month picker: year arrows and a grid of all 12 months, so you can jump straight to any month instead of stepping one at a time. Escape or a click outside closes it; arrow keys work inside it.

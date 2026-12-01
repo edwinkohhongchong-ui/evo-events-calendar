@@ -4,7 +4,15 @@ import { NextRequest } from "next/server";
 vi.mock("@/lib/auth", async () => await import("../auth"));
 vi.mock("@/lib/session", async () => await import("../session"));
 vi.mock("@/lib/safeEqual", async () => await import("../safeEqual"));
-vi.mock("@/lib/loginThrottle", async () => await import("../loginThrottle"));
+// The escalating wrong-passcode delay is covered in loginThrottle.test.ts; here it
+// is zeroed so these route tests stay fast on slow CI runners (60 failures in a row
+// otherwise simulate minutes of waiting and time out).
+vi.mock("@/lib/loginThrottle", async () => ({
+  ...(await import("../loginThrottle")),
+  failureDelayMs: () => 0,
+}));
+
+vi.setConfig({ testTimeout: 30000 });
 
 import { POST } from "../../app/api/login/route";
 import { ipFailures, roleFailures } from "../loginThrottle";
@@ -31,19 +39,15 @@ beforeEach(() => {
   for (const m of ["info", "warn", "error"] as const) {
     vi.spyOn(console, m).mockImplementation((...a: unknown[]) => { logs.push(a.join(" ")); });
   }
-  vi.useFakeTimers();
 });
 afterEach(() => {
-  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
+// The wrong-passcode delay is mocked to 0 above, so no fake clock is needed
+// (a fake clock can stall on slow CI runners while the request body is read).
 async function post(body: unknown, ip?: string) {
-  let done = false;
-  const p = POST(req(body, ip)).finally(() => { done = true; });
-  // The delay timer is created after awaits, so keep advancing until settled.
-  for (let i = 0; i < 50 && !done; i++) await vi.advanceTimersByTimeAsync(500);
-  return p;
+  return POST(req(body, ip));
 }
 
 describe("POST /api/login", () => {
