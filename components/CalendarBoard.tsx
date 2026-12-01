@@ -3,7 +3,7 @@
 import { useMemo, useState, useRef, useTransition, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { startOfMonth, endOfMonth } from "date-fns";
-import { toDateStr, todayStr, formatDateDisplay } from "@/lib/dates";
+import { toDateStr, todayStr, formatDateDisplay, seasonAddStart } from "@/lib/dates";
 import {
   DndContext,
   DragOverlay,
@@ -68,7 +68,7 @@ type ModalState =
   | { type: "editEvent"; event: EventRow }; // opened from the overdue pill: the event may be in another month
 
 type HolidayModalState = { type: "closed" } | { type: "edit"; holiday: HolidayRow };
-type SeasonModalState = { type: "closed" } | { type: "edit"; season: SeasonRow };
+type SeasonModalState = { type: "closed" } | { type: "add"; date: string } | { type: "edit"; season: SeasonRow };
 
 export default function CalendarBoard({
   weeks,
@@ -441,6 +441,7 @@ export default function CalendarBoard({
           }
           openChecklistRows={openChecklistRows}
           onOpenEvent={(event) => setModal({ type: "editEvent", event })}
+          onAddSeasonClick={isEditor ? () => setSeasonModal({ type: "add", date: seasonAddStart(defaultAddDate, todayStr()) }) : undefined}
         />
         <div data-tour="calendar-grid">
           <div className="sm:hidden print-hide">
@@ -558,8 +559,9 @@ export default function CalendarBoard({
       )}
       {seasonModal.type !== "closed" && (
         <SeasonModal
-          mode="edit"
-          season={seasonModal.season}
+          mode={seasonModal.type}
+          season={seasonModal.type === "edit" ? seasonModal.season : undefined}
+          initialDate={seasonModal.type === "add" ? seasonModal.date : undefined}
           onClose={() => setSeasonModal({ type: "closed" })}
           onSaved={() => {
             setSeasonModal({ type: "closed" });

@@ -69,3 +69,15 @@ describe("computeSpanDays", () => {
   });
   it("end == start is 0", () => expect(computeSpanDays({ event_date: "2026-03-01", end_date: "2026-03-01" })).toBe(0));
 });
+
+import { seasonAddStart } from "../dates";
+
+describe("seasonAddStart", () => {
+  it("uses today when viewing the current month", () => {
+    expect(seasonAddStart("2026-12-01", "2026-12-15")).toBe("2026-12-15");
+  });
+  it("uses the first of the month for other months", () => {
+    expect(seasonAddStart("2027-01-01", "2026-12-15")).toBe("2027-01-01");
+    expect(seasonAddStart("2026-12-01", "2027-12-15")).toBe("2026-12-01");
+  });
+});

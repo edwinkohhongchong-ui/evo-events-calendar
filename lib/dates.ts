@@ -99,3 +99,9 @@ export function clampYearMonth(year: unknown, month: unknown): { year: number; m
   m = Math.min(12, Math.max(1, Math.trunc(m)));
   return { year: y, month: m };
 }
+
+// Start date for a season added from the calendar: today when viewing the
+// current month, otherwise the first day of the viewed month.
+export function seasonAddStart(monthStartStr: string, today: string): string {
+  return today.slice(0, 7) === monthStartStr.slice(0, 7) ? today : monthStartStr;
+}

@@ -20,18 +20,20 @@ import DetailsText from "./ui/DetailsText";
 interface SeasonModalProps {
   mode: "add" | "edit";
   season?: SeasonRow;
+  /** Add mode: prefills start and end date. */
+  initialDate?: string;
   onClose: () => void;
   onSaved: () => void;
   onDeleted: () => void;
 }
 
-export default function SeasonModal({ mode, season, onClose, onSaved, onDeleted }: SeasonModalProps) {
+export default function SeasonModal({ mode, season, initialDate, onClose, onSaved, onDeleted }: SeasonModalProps) {
   const { record } = useUndo();
   const isEditor = useIsEditor();
   const [name, setName] = useState(season?.name ?? "");
   const [category, setCategory] = useState<SeasonCategory>(season?.category ?? SEASON_CATEGORIES[0]);
-  const [startDate, setStartDate] = useState(season?.start_date ?? "");
-  const [endDate, setEndDate] = useState(season?.end_date ?? "");
+  const [startDate, setStartDate] = useState(season?.start_date ?? initialDate ?? "");
+  const [endDate, setEndDate] = useState(season?.end_date ?? initialDate ?? "");
   const [notes, setNotes] = useState(season?.notes ?? "");
   const [color, setColor] = useState<ColorValue>(season?.color ?? suggestSeasonColor(name));
   // Once the user explicitly picks a swatch, stop following the name-based

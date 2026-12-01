@@ -43,13 +43,14 @@ interface CalendarHeaderProps {
   monthStart: Date;
   levels: LevelRow[];
   onAddClick?: () => void;
+  onAddSeasonClick?: () => void;
   openChecklistRows?: OpenChecklistRow[];
   onOpenEvent?: (event: EventRow) => void;
 }
 
 type LevelModalState = { type: "closed" } | { type: "add" } | { type: "edit"; level: LevelRow };
 
-export default function CalendarHeader({ monthStart, levels, onAddClick, openChecklistRows = [], onOpenEvent }: CalendarHeaderProps) {
+export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSeasonClick, openChecklistRows = [], onOpenEvent }: CalendarHeaderProps) {
   const router = useRouter();
   const isEditor = useIsEditor();
   const prev = subMonths(monthStart, 1);
@@ -243,6 +244,16 @@ export default function CalendarHeader({ monthStart, levels, onAddClick, openChe
             >
               <span className="hidden 2xl:inline">Category</span>
             </Button>
+            {onAddSeasonClick && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="hidden sm:inline-flex"
+                onClick={onAddSeasonClick}
+              >
+                + Season
+              </Button>
+            )}
             <Button
               variant="primary"
               size="sm"

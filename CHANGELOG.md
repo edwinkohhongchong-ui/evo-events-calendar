@@ -8,6 +8,10 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.160 — 2026-12-01
+
+- Added a "+ Season" button beside "Add event" on the calendar (Editors only, screens wider than a phone). It opens the season form with the start and end date set to today, or the 1st of the month you are viewing, and the new season shows on the calendar when you save. Undo works as on the Seasons page.
+
 ## v2.159 — 2026-12-01
 
 - Sunday public holidays and their in-lieu Mondays now carry a note ("Off in lieu: Monday 1 Jun 2026." and "Public holiday in lieu of Vesak Day (Sunday 31 May 2026)."), shown on the holiday's hover card. New migration 032 adds them for 2026 and 2027 and only fills empty notes.
