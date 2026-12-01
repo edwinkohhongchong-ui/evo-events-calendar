@@ -23,7 +23,7 @@ import { expandEvents } from "./recurrence";
 import { applyOverrides } from "./overrides";
 import { addDays } from "date-fns";
 import { isValidDateStr, MAX_YEAR, MIN_YEAR, parseDateStr, toDateStr, todayDate } from "./dates";
-import { progressOf } from "./eventChecklist";
+import { progressOf, splitChecklistEmbeds, type EventWithChecklistItems } from "./eventChecklist";
 
 export interface CalendarData {
   events: EventRow[];
@@ -42,8 +42,31 @@ export async function getCalendarData(
   gridStartStr: string,
   gridEndStr: string
 ): Promise<CalendarData> {
+  return loadCalendarData(gridStartStr, gridEndStr, getEvents);
+}
+
+// The home page's variant: also returns the per-event checklist roll-ups, read
+// in the same round trip as the events instead of in a second one afterwards.
+export async function getCalendarDataWithChecklists(
+  gridStartStr: string,
+  gridEndStr: string
+): Promise<CalendarData & { checklistProgress: Record<string, EventChecklistProgress> }> {
+  let checklistProgress: Record<string, EventChecklistProgress> = {};
+  const data = await loadCalendarData(gridStartStr, gridEndStr, async (start, end) => {
+    const loaded = await getEventsWithChecklistProgress(start, end);
+    checklistProgress = loaded.progress;
+    return loaded.events;
+  });
+  return { ...data, checklistProgress };
+}
+
+async function loadCalendarData(
+  gridStartStr: string,
+  gridEndStr: string,
+  loadEvents: (start: string, end: string) => Promise<EventRow[]>
+): Promise<CalendarData> {
   const [events, holidays, seasons, overrides, levels, exceptions, dayNotes] = await Promise.all([
-    getEvents(gridStartStr, gridEndStr),
+    loadEvents(gridStartStr, gridEndStr),
     getHolidays(gridStartStr, gridEndStr),
     getSeasons(gridStartStr, gridEndStr),
     getOverrides(gridStartStr, gridEndStr),
@@ -151,36 +174,69 @@ async function getDayNotes(gridStartStr: string, gridEndStr: string): Promise<Da
   }
 }
 
+// One-off events that overlap the range, and recurring rules that started on or
+// before its end and haven't ended before its start. Recurring rules are always
+// read in full (not by date) because their occurrences are expanded in code.
+function queryEventRows(select: string, gridStartStr: string, gridEndStr: string) {
+  return Promise.all([
+    // Overlap check, not just "does the start date fall in range" — a
+    // multi-day event that started before gridStart can still be ongoing
+    // when the grid begins. end_date is null for single-day events, so
+    // the null branch falls back to event_date as its own end.
+    supabase
+      .from("events")
+      .select(select)
+      .eq("recurring", "None")
+      .lte("event_date", gridEndStr)
+      .or(`end_date.gte.${gridStartStr},and(end_date.is.null,event_date.gte.${gridStartStr})`),
+    supabase
+      .from("events")
+      .select(select)
+      .neq("recurring", "None")
+      .lte("event_date", gridEndStr)
+      .or(`repeat_until.is.null,repeat_until.gte.${gridStartStr}`),
+  ]);
+}
+
 async function getEvents(gridStartStr: string, gridEndStr: string): Promise<EventRow[]> {
   if (!isValidDateStr(gridStartStr) || !isValidDateStr(gridEndStr)) return [];
   try {
-    const [oneOff, recurring] = await Promise.all([
-      // Overlap check, not just "does the start date fall in range" — a
-      // multi-day event that started before gridStart can still be ongoing
-      // when the grid begins. end_date is null for single-day events, so
-      // the null branch falls back to event_date as its own end.
-      supabase
-        .from("events")
-        .select("*")
-        .eq("recurring", "None")
-        .lte("event_date", gridEndStr)
-        .or(`end_date.gte.${gridStartStr},and(end_date.is.null,event_date.gte.${gridStartStr})`),
-      supabase
-        .from("events")
-        .select("*")
-        .neq("recurring", "None")
-        .lte("event_date", gridEndStr)
-        .or(`repeat_until.is.null,repeat_until.gte.${gridStartStr}`),
-    ]);
+    const [oneOff, recurring] = await queryEventRows("*", gridStartStr, gridEndStr);
 
     if (oneOff.error) console.error("getEvents (one-off) failed:", oneOff.error.message);
     if (recurring.error) console.error("getEvents (recurring) failed:", recurring.error.message);
 
-    return [...(oneOff.data ?? []), ...(recurring.data ?? [])] as EventRow[];
+    return [...(oneOff.data ?? []), ...(recurring.data ?? [])] as unknown as EventRow[];
   } catch (err) {
     console.error("getEvents threw:", err);
     return [];
   }
+}
+
+// Same events as getEvents, with each event's checklist items embedded so the
+// "3/8" badges need no second query. If the embedded read fails for any reason
+// (e.g. migration 024 not applied) it falls back to the old two-step read, so
+// the calendar still renders exactly as before.
+async function getEventsWithChecklistProgress(
+  gridStartStr: string,
+  gridEndStr: string
+): Promise<{ events: EventRow[]; progress: Record<string, EventChecklistProgress> }> {
+  if (!isValidDateStr(gridStartStr) || !isValidDateStr(gridEndStr)) return { events: [], progress: {} };
+  try {
+    const [oneOff, recurring] = await queryEventRows(
+      "*, event_checklist_items(done, weeks_before)",
+      gridStartStr,
+      gridEndStr
+    );
+    if (!oneOff.error && !recurring.error) {
+      return splitChecklistEmbeds([...(oneOff.data ?? []), ...(recurring.data ?? [])] as unknown as EventWithChecklistItems[]);
+    }
+    console.error("getEventsWithChecklistProgress embed failed, falling back:", oneOff.error?.message ?? recurring.error?.message);
+  } catch (err) {
+    console.error("getEventsWithChecklistProgress threw, falling back:", err);
+  }
+  const events = await getEvents(gridStartStr, gridEndStr);
+  return { events, progress: await getEventChecklistProgress(events.map((e) => e.id)) };
 }
 
 async function getHolidays(gridStartStr: string, gridEndStr: string): Promise<HolidayRow[]> {

@@ -19,14 +19,23 @@ import { useEscapeKey } from "@/lib/useEscapeKey";
 import { addMenuMoveIndex, PHONE_QUERY } from "@/lib/addMenu";
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, PrinterIcon, SearchIcon, TagPlusIcon, XIcon } from "./icons";
 
+// A plain left-click goes through the board's transition (so it can show a
+// pending state); modified clicks (new tab / window) are left to the browser.
+function handleNavClick(e: React.MouseEvent, href: string, onNavigate: (href: string) => void) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  onNavigate(href);
+}
+
 // Prev/next stay real links (middle-click, open in new tab) styled as
 // icon-only buttons with a CSS tooltip, since IconButton renders a <button>.
-function NavChevron({ href, label, icon }: { href: string; label: string; icon: ReactNode }) {
+function NavChevron({ href, label, icon, onNavigate }: { href: string; label: string; icon: ReactNode; onNavigate: (href: string) => void }) {
   return (
     <span className="group relative inline-flex">
       <Link
         href={href}
         aria-label={label}
+        onClick={(e) => handleNavClick(e, href, onNavigate)}
         className="inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-2 transition-colors duration-fast ease-apple hover:bg-fill hover:text-navy active:bg-line [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
       >
         {icon}
@@ -141,11 +150,13 @@ interface CalendarHeaderProps {
   onAddSeasonClick?: () => void;
   openChecklistRows?: OpenChecklistRow[];
   onOpenEvent?: (event: EventRow) => void;
+  // Month navigation goes through the board so it can show a pending state.
+  onNavigate: (href: string) => void;
 }
 
 type LevelModalState = { type: "closed" } | { type: "add" } | { type: "edit"; level: LevelRow };
 
-export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSeasonClick, openChecklistRows = [], onOpenEvent }: CalendarHeaderProps) {
+export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSeasonClick, openChecklistRows = [], onOpenEvent, onNavigate }: CalendarHeaderProps) {
   const router = useRouter();
   const isEditor = useIsEditor();
   const prev = subMonths(monthStart, 1);
@@ -185,16 +196,16 @@ export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSe
         setQuery("");
         setSearchOpen(false);
       } else if (key === "/") openSearch();
-      else if (key === "t") router.push("/");
-      else if (e.key === "ArrowLeft") router.push(prevHref);
-      else if (e.key === "ArrowRight") router.push(nextHref);
+      else if (key === "t") onNavigate("/");
+      else if (e.key === "ArrowLeft") onNavigate(prevHref);
+      else if (e.key === "ArrowRight") onNavigate(nextHref);
       else if (key === "n" && isEditor && onAddClick) onAddClick();
       else return;
       e.preventDefault();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [router, prevHref, nextHref, isEditor, onAddClick, searchActive, setQuery, openSearch]);
+  }, [onNavigate, prevHref, nextHref, isEditor, onAddClick, searchActive, setQuery, openSearch]);
 
   // The title row sticks under the top bar while the month scrolls. A
   // sentinel above it tells us when it is stuck so a hairline can appear.
@@ -257,21 +268,24 @@ export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSe
         ].join(" ")}
       >
         <div className="flex items-center gap-1 sm:gap-2">
-          <MonthPicker monthStart={monthStart} />
+          <MonthPicker monthStart={monthStart} onNavigate={onNavigate} />
           <div className="flex items-center gap-0.5 print:hidden">
             <NavChevron
               href={prevHref}
               label={`${format(prev, "MMMM yyyy")} (←)`}
               icon={<ChevronLeftIcon />}
+              onNavigate={onNavigate}
             />
             <NavChevron
               href={nextHref}
               label={`${format(next, "MMMM yyyy")} (→)`}
               icon={<ChevronRightIcon />}
+              onNavigate={onNavigate}
             />
           </div>
           <Link
             href="/"
+            onClick={(e) => handleNavClick(e, "/", onNavigate)}
             title="Jump to this month (T)"
             className="print:hidden inline-flex min-h-[36px] items-center rounded-pill bg-fill px-3 sm:px-4 [@media(pointer:coarse)]:min-h-[44px] text-body font-medium text-navy transition-colors duration-fast ease-apple hover:bg-line"
           >

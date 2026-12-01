@@ -128,3 +128,26 @@ export function buildTickUpdate(
     patch: { done, done_at: done ? now.toISOString() : null, done_by: done ? by || null : null },
   };
 }
+
+// An events row read with its checklist items embedded (PostgREST resource
+// embedding), as the calendar page does to get the badge roll-ups in one query.
+export type EventWithChecklistItems = EventRow & {
+  event_checklist_items?: Pick<EventChecklistItemRow, "done" | "weeks_before">[] | null;
+};
+
+// Splits embedded rows back into plain events (the embed is not part of EventRow
+// and must not reach the client) plus the per-event roll-ups. Events with no
+// items get no entry, same as getEventChecklistProgress.
+export function splitChecklistEmbeds(rows: EventWithChecklistItems[]): {
+  events: EventRow[];
+  progress: Record<string, EventChecklistProgress>;
+} {
+  const events: EventRow[] = [];
+  const progress: Record<string, EventChecklistProgress> = {};
+  for (const row of rows) {
+    const { event_checklist_items: items, ...event } = row;
+    events.push(event);
+    if (items && items.length > 0) progress[event.id] = progressOf(items);
+  }
+  return { events, progress };
+}

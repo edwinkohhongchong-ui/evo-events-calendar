@@ -1,14 +1,15 @@
 import { isSameMonth } from "date-fns";
 import { getMonthGrid } from "@/lib/calendar";
-import { getCalendarData, getEventChecklistProgress, getGeneralComments, getMonthComments, getOpenChecklistRows } from "@/lib/data";
+import { getCalendarDataWithChecklists, getOpenChecklistRows } from "@/lib/data";
 import { expandEvents } from "@/lib/recurrence";
 import { applyOverrides } from "@/lib/overrides";
 import { computeSeasonSegments } from "@/lib/seasonBars";
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { clampYearMonth, parseDateStr, toDateStr } from "@/lib/dates";
 import CalendarBoard from "@/components/CalendarBoard";
 import CategoryListView from "@/components/CategoryListView";
-import NotesPanel from "@/components/NotesPanel";
+import { GeneralNotesPanel, MonthNotesPanel, NotesPanelFallback } from "@/components/NotesPanels";
 
 // This is a live, mutable calendar (drag-and-drop, add/edit/delete) — every
 // render must hit Supabase fresh. Without this, Next.js's default fetch
@@ -32,20 +33,11 @@ export default async function Home({ searchParams }: HomeProps) {
   const gridEndStr = toDateStr(gridEnd);
   const defaultAddDate = toDateStr(monthStart);
 
-  const [
-    { events, holidays, seasons, overrides, levels, exceptions, dayNotes },
-    generalComments,
-    monthComments,
-    openChecklistRows,
-  ] =
-    await Promise.all([
-      getCalendarData(gridStartStr, gridEndStr),
-      isEditor ? getGeneralComments() : Promise.resolve([]),
-      isEditor ? getMonthComments(year, month) : Promise.resolve([]),
-      getOpenChecklistRows(),
-    ]);
-  // Only this one depends on the events just loaded.
-  const checklistProgress = await getEventChecklistProgress(events.map((e) => e.id));
+  // One wave of parallel queries (events arrive with their checklist roll-ups).
+  // The notes panels read their own comments inside <Suspense> below, so they
+  // never hold the grid back.
+  const [{ events, holidays, seasons, overrides, levels, exceptions, dayNotes, checklistProgress }, openChecklistRows] =
+    await Promise.all([getCalendarDataWithChecklists(gridStartStr, gridEndStr), getOpenChecklistRows()]);
   const eventsById = new Map(events.map((e) => [e.id, e]));
   const exceptionsByEventId = new Map<string, Set<string>>();
   for (const exception of exceptions) {
@@ -68,13 +60,9 @@ export default async function Home({ searchParams }: HomeProps) {
       <div className={`grid grid-cols-1 ${isEditor ? "lg:grid-cols-[232px_minmax(0,1fr)_232px]" : ""} gap-4 lg:gap-6 items-start print:block`}>
         {isEditor && (
         <div className="order-2 lg:order-1 print:hidden">
-          <NotesPanel
-            title="General Notes"
-            subtitle="Every month"
-            placeholder="Add a note…"
-            scope="general"
-            comments={generalComments}
-          />
+          <Suspense fallback={<NotesPanelFallback />}>
+            <GeneralNotesPanel />
+          </Suspense>
         </div>
         )}
         <div className="order-1 lg:order-2 min-w-0">
@@ -96,16 +84,9 @@ export default async function Home({ searchParams }: HomeProps) {
         </div>
         {isEditor && (
         <div className="order-3 print:hidden">
-          <NotesPanel
-            key={`${year}-${month}`}
-            title="Month Notes"
-            subtitle="This month only"
-            placeholder="Add a note for this month…"
-            scope="month"
-            year={year}
-            month={month}
-            comments={monthComments}
-          />
+          <Suspense key={`${year}-${month}`} fallback={<NotesPanelFallback />}>
+            <MonthNotesPanel year={year} month={month} />
+          </Suspense>
         </div>
         )}
       </div>

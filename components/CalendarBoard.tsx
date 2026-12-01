@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useRef, useTransition, useEffect } from "react";
+import { useCallback, useMemo, useState, useRef, useTransition, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { startOfMonth, endOfMonth } from "date-fns";
 import { toDateStr, todayStr, formatDateDisplay, seasonAddStart } from "@/lib/dates";
@@ -91,6 +91,11 @@ export default function CalendarBoard({
     [levels]
   );
   const [isPending, startTransition] = useTransition();
+  // Month changes (arrows, picker, ←/→, Today). Separate from isPending above,
+  // which gates clearing the optimistic drag patches. The old month stays on
+  // screen, dimmed, until the next one arrives.
+  const [navPending, startNavTransition] = useTransition();
+  const navigate = useCallback((href: string) => startNavTransition(() => router.push(href)), [router]);
   // Keyed by occurrence so several gestures can be in flight at once (drag
   // two events quickly and both stay put instead of the first snapping back).
   const [optimisticMove, setOptimisticMove] = useState<Record<string, string>>({});
@@ -440,10 +445,16 @@ export default function CalendarBoard({
               : undefined
           }
           openChecklistRows={openChecklistRows}
+          onNavigate={navigate}
           onOpenEvent={(event) => setModal({ type: "editEvent", event })}
           onAddSeasonClick={isEditor ? () => setSeasonModal({ type: "add", date: seasonAddStart(defaultAddDate, todayStr()) }) : undefined}
         />
-        <div data-tour="calendar-grid">
+        <div
+          data-tour="calendar-grid"
+          aria-busy={navPending}
+          // The delay keeps fast loads from flickering; only a slow one dims.
+          className={navPending ? "opacity-60 transition-opacity delay-200 duration-base print:opacity-100" : "transition-opacity"}
+        >
           <div className="sm:hidden print-hide">
             <MonthAgenda
               monthStart={monthStart}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildTickUpdate, computeAttention, describeOffset, dueDate, expandTemplateItems, isOverdue, progressOf, progressOverdue, totalOverdueItems } from "../eventChecklist";
+import { buildTickUpdate, computeAttention, describeOffset, dueDate, expandTemplateItems, isOverdue, progressOf, progressOverdue, splitChecklistEmbeds, totalOverdueItems } from "../eventChecklist";
 import type { EventRow, OpenChecklistRow } from "../types";
 
 const template = {
@@ -137,5 +137,19 @@ describe("buildTickUpdate", () => {
     expect(() => buildTickUpdate(id, true, 5)).toThrow();
     expect(() => buildTickUpdate(id, true, "x".repeat(61))).toThrow();
     expect(buildTickUpdate(id, true, "x".repeat(60), now).patch.done_by).toHaveLength(60);
+  });
+});
+
+describe("splitChecklistEmbeds", () => {
+  const base = { id: "e1", name: "Big Day" } as unknown as EventRow;
+  it("strips the embed from events and rolls items up per event", () => {
+    const { events, progress } = splitChecklistEmbeds([
+      { ...base, event_checklist_items: [{ done: true, weeks_before: 4 }, { done: false, weeks_before: 2 }] },
+      { ...base, id: "e2", event_checklist_items: [] },
+      { ...base, id: "e3" },
+    ]);
+    expect(events.map((e) => e.id)).toEqual(["e1", "e2", "e3"]);
+    expect(events.every((e) => !("event_checklist_items" in e))).toBe(true);
+    expect(progress).toEqual({ e1: { done: 1, total: 2, openWeeksBefore: 2 } });
   });
 });

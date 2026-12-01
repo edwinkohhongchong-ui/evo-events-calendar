@@ -8,6 +8,12 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.164 — 2026-12-01
+
+- Faster page loads: the calendar no longer waits for the notes before it starts loading (the General Notes and Month Notes now fill in a moment later for Editors; Viewers still get no notes), which saves a full round trip to the database on every load and after every edit.
+- Faster calendar data: each event's checklist progress now comes back in the same database request as the events, instead of a second one afterwards.
+- Switching months now responds straight away: the old month stays on screen and dims slightly if the new one takes more than a moment, for the arrows, Today, the month picker and the keyboard shortcuts. Ctrl/Cmd-click still opens a new tab.
+
 ## v2.161 — 2026-12-01
 
 - "+ Season" now works on phones too: for Editors the phone "+" button opens a small menu with Event and Season (Season opens the same form as on the computer). On wider screens nothing changes.

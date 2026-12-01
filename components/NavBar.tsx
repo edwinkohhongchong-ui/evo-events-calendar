@@ -11,7 +11,6 @@ import { useEscapeKey } from "@/lib/useEscapeKey";
 import ErrorBanner from "./ErrorBanner";
 import NotificationBell from "./NotificationBell";
 import GeneralNotesDrawer from "./GeneralNotesDrawer";
-import type { NoteCommentRow } from "@/lib/types";
 import {
   CalendarIcon,
   ToolsIcon,
@@ -113,7 +112,7 @@ const ROW = "flex items-center gap-3 w-full text-left px-3 py-2.5 text-body roun
 const HISTORY_BTN =
   "inline-flex h-8 items-center gap-1.5 rounded-pill px-2.5 text-body bg-white/10 text-white whitespace-nowrap transition-colors duration-fast hover:bg-white/20 focus-visible:outline-gold disabled:opacity-40 disabled:hover:bg-white/10 sm:px-3 coarse:min-h-[44px] coarse:min-w-[44px] coarse:justify-center";
 
-export default function NavBar({ generalComments = [] }: { generalComments?: NoteCommentRow[] }) {
+export default function NavBar({ notesPanel = null }: { notesPanel?: ReactNode }) {
   const pathname = usePathname();
   const isEditor = useIsEditor();
   const { start: startTour, isOpen: tourOpen, step: tourStep } = useOnboardingTour();
@@ -372,8 +371,9 @@ export default function NavBar({ generalComments = [] }: { generalComments?: Not
                 setBellOpen(false);
               }
             }}
-            comments={generalComments}
-          />
+          >
+            {notesPanel}
+          </GeneralNotesDrawer>
         )}
         <div className="relative shrink-0" ref={menuRef}>
           <button

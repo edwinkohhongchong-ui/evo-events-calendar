@@ -6,7 +6,8 @@ import { EventFilterProvider } from "@/lib/eventFilterContext";
 import { UndoProvider } from "@/lib/undo/UndoProvider";
 import { RoleProvider } from "@/lib/roleContext";
 import { Role } from "@/lib/auth";
-import { getGeneralComments } from "@/lib/data";
+import { Suspense } from "react";
+import { GeneralNotesPanel } from "@/components/NotesPanels";
 import { OnboardingTourProvider } from "@/lib/useOnboardingTour";
 import OnboardingTourModal from "@/components/OnboardingTourModal";
 import UndoToast from "@/components/UndoToast";
@@ -39,8 +40,15 @@ export default async function RootLayout({
   // a missing header means Viewer, never Editor.
   const roleHeader = (await headers()).get("x-evo-role") as Role | null;
   const role = roleHeader ?? "viewer";
-  // General Notes drawer (top bar) — Editors only; a Viewer never receives the text.
-  const generalComments = roleHeader === "editor" ? await getGeneralComments() : [];
+  // General Notes drawer (top bar) — Editors only; a Viewer never receives the
+  // text. Streamed (not awaited here): an awaited query in the layout would hold
+  // back the page's own queries behind it, on every load and every refresh.
+  const notesPanel =
+    roleHeader === "editor" ? (
+      <Suspense fallback={null}>
+        <GeneralNotesPanel />
+      </Suspense>
+    ) : null;
 
   return (
     <html lang="en">
@@ -51,7 +59,7 @@ export default async function RootLayout({
           <UndoProvider>
             <EventFilterProvider>
               <OnboardingTourProvider>
-                <NavBar generalComments={generalComments} />
+                <NavBar notesPanel={notesPanel} />
                 {children}
                 <OnboardingTourModal />
                 <UndoToast />

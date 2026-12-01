@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { todayDate } from "@/lib/dates";
 import { useEscapeKey } from "@/lib/useEscapeKey";
@@ -11,8 +10,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 // The month title doubles as a button that opens a year + month grid, so a
 // leader can jump straight to any month. Navigation reuses the same
 // `/?year=&month=` URLs as the prev/next arrows.
-export default function MonthPicker({ monthStart }: { monthStart: Date }) {
-  const router = useRouter();
+export default function MonthPicker({ monthStart, onNavigate }: { monthStart: Date; onNavigate: (href: string) => void }) {
   const year = monthStart.getFullYear();
   const month = monthStart.getMonth() + 1;
   const [open, setOpen] = useState(false);
@@ -58,7 +56,7 @@ export default function MonthPicker({ monthStart }: { monthStart: Date }) {
   function pick(m: number) {
     if (!isMonthSelectable(pickerYear, m)) return;
     close();
-    if (pickerYear !== year || m !== month) router.push(monthHref(pickerYear, m));
+    if (pickerYear !== year || m !== month) onNavigate(monthHref(pickerYear, m));
   }
 
   function onGridKeyDown(e: React.KeyboardEvent, index: number) {

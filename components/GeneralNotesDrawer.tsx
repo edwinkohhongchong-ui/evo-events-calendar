@@ -1,20 +1,21 @@
 "use client";
 
-import NotesPanel from "./NotesPanel";
+import type { ReactNode } from "react";
 import { NotebookPenIcon, XIcon } from "./icons";
-import { NoteCommentRow } from "@/lib/types";
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  comments: NoteCommentRow[];
+  // The General Notes panel, rendered on the server and streamed in by the root
+  // layout so the top bar never waits on the notes query.
+  children: ReactNode;
 }
 
 // Top-bar notes button + slide-over drawer, so the overall General Notes stay
 // one click away on every page except the Calendar (which has its own card).
-// Reuses NotesPanel, so add / reply / delete and the Editor/Viewer rules
-// behave exactly as they do on the Calendar.
-export default function GeneralNotesDrawer({ open, onOpenChange, comments }: Props) {
+// The panel is the same NotesPanel the Calendar uses, so add / reply / delete
+// and the Editor/Viewer rules behave exactly as they do there.
+export default function GeneralNotesDrawer({ open, onOpenChange, children }: Props) {
   return (
     <div className="shrink-0" data-tour="general-notes-button">
       <button
@@ -49,13 +50,7 @@ export default function GeneralNotesDrawer({ open, onOpenChange, comments }: Pro
               </button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              <NotesPanel
-                title="General Notes"
-                subtitle="Every month"
-                placeholder="Add a note…"
-                scope="general"
-                comments={comments}
-              />
+              {children}
             </div>
           </aside>
         </>
