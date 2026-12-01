@@ -8,6 +8,10 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.159 — 2026-12-01
+
+- Sunday public holidays and their in-lieu Mondays now carry a note ("Off in lieu: Monday 1 Jun 2026." and "Public holiday in lieu of Vesak Day (Sunday 31 May 2026)."), shown on the holiday's hover card. New migration 032 adds them for 2026 and 2027 and only fills empty notes.
+
 ## v2.158 — 2026-12-01
 
 - Singapore public holidays now stand out on the calendar: a bold outlined badge with a flag, a soft tint on the day and a rule along its top edge, on the month grid, the phone agenda and the hover card (which says "Singapore public holiday"). Other holidays and observances look as before, and printing stays readable in black and white.
