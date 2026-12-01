@@ -74,10 +74,12 @@ migration and `npm run check:schema` checks the live database.
   tool, single shared URL), not an oversight — don't tighten RLS without
   checking with Edwin first.
   Two deliberate no-login exceptions bypass the session middleware, each with its
-  own gate: `/api/calendar-feed/<token>.ics` (secret URL token in
-  `CALENDAR_FEED_TOKEN`, read-only events for Apple/Google Calendar) and
+  own gate: `/api/calendar-feed/<token>.ics` (five token-scoped
+  read-only feeds for Apple/Google Calendar: `CALENDAR_FEED_TOKEN` = all events,
+  plus `_ADULTS`, `_UNI`, `_POLY`, `_YOUTH` = Churchwide + Gathering + that
+  group only, no notes; each token is a password, all must differ) and
   `/api/cron/telegram-digest` (Vercel Cron bearer `CRON_SECRET`, 32+ characters,
-  fail-closed). Treat the feed URL and both secrets as passwords.
+  fail-closed). Treat every feed URL and the cron secret as passwords.
   Comment author names are free text (there is no per-user identity), and the
   public Supabase anon key plus "allow all" RLS remain an accepted tradeoff —
   the REST-level exposure described above is the same reason.

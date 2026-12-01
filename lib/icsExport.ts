@@ -18,7 +18,7 @@ const VTIMEZONE = [
 ];
 
 function escapeIcsText(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+  return value.replace(/\\/g, "\\\\").replace(/\r\n|\r|\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
 }
 
 function icsDate(dateStr: string): string {
@@ -67,19 +67,48 @@ function dtStamp(): string {
   )}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
 }
 
+export interface IcsOptions {
+  calName?: string;
+  prodId?: string;
+  // Stable per event, so a refresh updates an event instead of duplicating it.
+  uidDomain?: string;
+  // Stable calendar identity; omitted from the header when empty.
+  relCalId?: string;
+  // Participant-safe output for feeds shared with outsiders: no internal notes
+  // (DESCRIPTION), and the event's location is included instead.
+  publicView?: boolean;
+}
+
+const DEFAULT_OPTIONS: Required<IcsOptions> = {
+  calName: "+EVO Events",
+  prodId: "-//+EVO Events Calendar//EN",
+  uidDomain: "evo-events-calendar",
+  relCalId: "",
+  publicView: false,
+};
+
+function textFields(event: EventRow, o: Required<IcsOptions>): string[] {
+  const lines = [`SUMMARY:${escapeIcsText(event.name)}`];
+  if (o.publicView) {
+    if (event.location) lines.push(`LOCATION:${escapeIcsText(event.location)}`);
+  } else if (event.notes) {
+    lines.push(`DESCRIPTION:${escapeIcsText(event.notes)}`);
+  }
+  return lines;
+}
+
 // The recurring series itself — occurrences that were individually moved,
 // retimed, resized, or detached are excluded here (EXDATE) and re-emitted
 // as their own standalone VEVENTs below, rather than using RECURRENCE-ID
 // overrides (simpler, and calendar clients handle plain VEVENTs uniformly).
-function buildSeriesEvent(event: EventRow, excludedDates: string[]): string[] {
+function buildSeriesEvent(event: EventRow, excludedDates: string[], o: Required<IcsOptions>): string[] {
   const hasTime = !!event.event_time;
   const spanDays = computeSpanDays(event);
   const naturalEnd = toDateStr(addDays(parseDateStr(event.event_date), spanDays));
 
-  const lines: string[] = ["BEGIN:VEVENT", `UID:${event.id}@evo-events-calendar`, `DTSTAMP:${dtStamp()}`];
+  const lines: string[] = ["BEGIN:VEVENT", `UID:${event.id}@${o.uidDomain}`, `DTSTAMP:${dtStamp()}`];
   lines.push(...dtStartEnd(event.event_date, naturalEnd, event.event_time, event.end_time));
-  lines.push(`SUMMARY:${escapeIcsText(event.name)}`);
-  if (event.notes) lines.push(`DESCRIPTION:${escapeIcsText(event.notes)}`);
+  lines.push(...textFields(event, o));
 
   if (event.recurring !== "None") {
     let rrule = `FREQ=${event.recurring.toUpperCase()}`;
@@ -100,7 +129,7 @@ function buildSeriesEvent(event: EventRow, excludedDates: string[]): string[] {
 }
 
 // One moved/retimed/resized occurrence, exported as its own one-off event.
-function buildOverrideEvent(event: EventRow, override: OverrideRow): string[] {
+function buildOverrideEvent(event: EventRow, override: OverrideRow, o: Required<IcsOptions>): string[] {
   const effectiveTime = override.new_time ?? event.event_time;
   const naturalSpanDays = computeSpanDays(event);
   const effectiveEnd =
@@ -108,12 +137,11 @@ function buildOverrideEvent(event: EventRow, override: OverrideRow): string[] {
 
   const lines: string[] = [
     "BEGIN:VEVENT",
-    `UID:${event.id}-${override.original_date}@evo-events-calendar`,
+    `UID:${event.id}-${override.original_date}@${o.uidDomain}`,
     `DTSTAMP:${dtStamp()}`,
   ];
   lines.push(...dtStartEnd(override.new_date, effectiveEnd, effectiveTime, event.end_time));
-  lines.push(`SUMMARY:${escapeIcsText(event.name)}`);
-  if (event.notes) lines.push(`DESCRIPTION:${escapeIcsText(event.notes)}`);
+  lines.push(...textFields(event, o));
   lines.push(...VALARM);
   lines.push("END:VEVENT");
   return lines;
@@ -127,16 +155,19 @@ function buildOverrideEvent(event: EventRow, override: OverrideRow): string[] {
 export function buildIcsCalendar(
   events: EventRow[],
   overrides: OverrideRow[],
-  exceptions: ExceptionRow[]
+  exceptions: ExceptionRow[],
+  options: IcsOptions = {}
 ): string {
+  const o: Required<IcsOptions> = { ...DEFAULT_OPTIONS, ...options };
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//+EVO Events Calendar//EN",
+    `PRODID:${o.prodId}`,
     "CALSCALE:GREGORIAN",
     // Name shown in Apple/Google Calendar, plus a hint to refresh hourly
     // (clients may ignore the hint; Apple's own setting wins).
-    "X-WR-CALNAME:+EVO Events",
+    `X-WR-CALNAME:${escapeIcsText(o.calName)}`,
+    ...(o.relCalId ? [`X-WR-RELCALID:${o.relCalId}`] : []),
     "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
     "X-PUBLISHED-TTL:PT1H",
     ...VTIMEZONE,
@@ -149,9 +180,9 @@ export function buildIcsCalendar(
       new Set([...eventExceptions.map((ex) => ex.original_date), ...eventOverrides.map((o) => o.original_date)])
     );
 
-    lines.push(...buildSeriesEvent(event, excludedDates));
+    lines.push(...buildSeriesEvent(event, excludedDates, o));
     for (const override of eventOverrides) {
-      lines.push(...buildOverrideEvent(event, override));
+      lines.push(...buildOverrideEvent(event, override, o));
     }
   }
 

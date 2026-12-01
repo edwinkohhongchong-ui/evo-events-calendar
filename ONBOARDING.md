@@ -39,12 +39,47 @@ everywhere; changing `EVO_SESSION_SECRET` logs everyone out.
    CALENDARIFIC_API_KEY=...
    CALENDAR_FEED_TOKEN=...
    ```
+   (The four group feed tokens are in "Apple Calendar feeds" below.)
    The Supabase pair is re-viewable at supabase.com → project → Settings →
    API. The Calendarific key is re-viewable by logging into calendarific.com.
    The two passcodes are the logins described above. `CALENDAR_FEED_TOKEN` is a
    long random string that guards the Apple/Google calendar subscription link
    (`/api/calendar-feed/<token>.ics`); only needed if you're testing that feed.
 3. `npm install`, then `npm run dev`, then open `http://localhost:3000`.
+
+## Apple Calendar feeds
+Five read-only subscription calendars, one secret token each. The token in the
+URL picks the feed. Set these in Vercel > Settings > Environment Variables
+(then redeploy), each with a DIFFERENT value from `openssl rand -hex 32`
+(works in any folder):
+
+| Env var | Calendar | Contains |
+|---|---|---|
+| `CALENDAR_FEED_TOKEN` | TEAMTEVO | every event, with notes (internal) |
+| `CALENDAR_FEED_TOKEN_ADULTS` | TEVO Adults | Churchwide, Gathering, Adults |
+| `CALENDAR_FEED_TOKEN_UNI` | TEVO Uni | Churchwide, Gathering, Uni |
+| `CALENDAR_FEED_TOKEN_POLY` | TEVO Poly | Churchwide, Gathering, Poly |
+| `CALENDAR_FEED_TOKEN_YOUTH` | TEVO Youth | Churchwide, Gathering, Youth |
+
+Event titles and locations in the four group feeds are visible to the outsiders
+who subscribe, so keep internal wording out of titles. Rotating a group's token
+(change the env var and redeploy) cuts off everyone on that feed at once.
+
+A generic "TG" event goes into the groups ticked in its Pastoral Focus. The
+group feeds show only title, date/time and location (no notes, owner or
+checklist). A feed with an unset or short (under 32 characters) token is off;
+if two tokens are identical, every feed using that value is off (see the
+Vercel logs).
+
+URL: `https://evo-events-calendar.vercel.app/api/calendar-feed/<token>.ics`
+
+Subscribe: on a Mac, File > New Calendar Subscription; on iPhone, Settings >
+Calendar > Accounts > Add Account > Other > Add Subscribed Calendar. Subscribe
+all five under the SAME account (iCloud) so they sync across your devices.
+
+Who gets what: only you and the team get the TEAMTEVO URL. New friends get
+ONLY their own group URL. Treat every URL as a password; to cut someone off,
+change that env var and redeploy.
 
 ## How data/deploys actually flow
 - **Database (Supabase) is the single source of truth**, shared live by

@@ -8,6 +8,11 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.166 — 2026-12-01
+
+- Five Apple Calendar feeds, each with its own secret link: TEAMTEVO (every event, as before, same link) plus Adults, Uni, Poly and Youth. Each group feed shows Churchwide, Gathering and that group's own events; a generic TG event appears in the groups ticked in its Pastoral Focus. An event with a missing or unknown category stays out of the group feeds. A group link cannot open any other feed, and two identical links are refused.
+- The four group feeds are made for outsiders: they carry only the title, date, time and location. Notes, owners, checklists and the Big-event flag are left out. Also fixed a pasted line break in an event title or location that could have split a calendar line.
+
 ## v2.164 — 2026-12-01
 
 - Faster page loads: the calendar no longer waits for the notes before it starts loading (the General Notes and Month Notes now fill in a moment later for Editors; Viewers still get no notes), which saves a full round trip to the database on every load and after every edit.

@@ -227,9 +227,10 @@ describe("api routes are fully covered", () => {
         if (spec.kind === "token") {
           it(`${method}: fails closed on a missing/mismatched token before any db access`, () => {
             const b = body()!;
-            expect(b).toContain("!expectedToken");
-            const check = b.indexOf("timingSafeTokenMatch(");
+            expect(b).toContain("if (!feed)");
+            const check = b.indexOf("resolveFeed(");
             expect(check).toBeGreaterThanOrEqual(0);
+            expect(b.indexOf("if (!feed)")).toBeLessThan(b.search(DATA_ACCESS));
             expect(check).toBeLessThan(b.search(DATA_ACCESS));
           });
         }

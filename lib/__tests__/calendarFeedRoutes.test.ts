@@ -6,10 +6,12 @@ import { NextRequest } from "next/server";
 const readAll = vi.fn();
 vi.mock("@/lib/readAll", () => ({ readAll: (...a: unknown[]) => readAll(...a) }));
 vi.mock("@/lib/icsExport", async () => await import("../icsExport"));
+vi.mock("@/lib/feedScopes", async () => await import("../feedScopes"));
 vi.mock("@/lib/feedToken", async () => await import("../feedToken"));
 vi.mock("@/lib/types", async () => await import("../types"));
 vi.mock("@/lib/authRoute", () => ({ requireRoleRoute: async () => null }));
 
+import { makeEvent } from "./fixtures";
 import { GET as feedGET } from "../../app/api/calendar-feed/[token]/route";
 import { GET as exportGET } from "../../app/api/export/ics/route";
 
@@ -28,6 +30,7 @@ function load(failing: string | null) {
 beforeEach(() => {
   readAll.mockReset();
   process.env.CALENDAR_FEED_TOKEN = TOKEN;
+  for (const k of ["ADULTS", "UNI", "POLY", "YOUTH"]) delete process.env[`CALENDAR_FEED_TOKEN_${k}`];
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
@@ -54,6 +57,30 @@ describe.each([
 });
 
 describe("calendar feed token gate", () => {
+  it("serves a TG feed only its own events and no notes", async () => {
+    process.env.CALENDAR_FEED_TOKEN_YOUTH = "y".repeat(64);
+    const ev = (id: string, name: string, level: string) =>
+      ({ ...makeEvent({ event_date: "2026-03-01", level, name }), id, notes: "SECRET-NOTE" });
+    readAll.mockImplementation(async (t: string) =>
+      t === "events" ? [ev("1", "Youth Night", "Youth"), ev("2", "Adults Dinner", "Adults")] : []
+    );
+    const res = await feed("y".repeat(64));
+    const body = await res.text();
+    expect(res.status).toBe(200);
+    expect(body).toContain("TEVO Youth");
+    expect(body).toContain("Youth Night");
+    expect(body).not.toContain("Adults Dinner");
+    expect(body).not.toContain("SECRET-NOTE");
+    delete process.env.CALENDAR_FEED_TOKEN_YOUTH;
+  });
+
+  it("serves nothing when a TG token equals the all-events token", async () => {
+    process.env.CALENDAR_FEED_TOKEN_YOUTH = TOKEN;
+    load(null);
+    expect((await feed()).status).toBe(404);
+    delete process.env.CALENDAR_FEED_TOKEN_YOUTH;
+  });
+
   it("404s a wrong token before reading any data", async () => {
     load(null);
     const res = await feed("b".repeat(64));
