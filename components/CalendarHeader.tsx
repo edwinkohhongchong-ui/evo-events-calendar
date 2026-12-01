@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format, addMonths, subMonths } from "date-fns";
@@ -15,7 +15,9 @@ import IconButton from "./ui/IconButton";
 import { useEventSearch } from "@/lib/eventSearchContext";
 import { monthKey, printHref } from "@/lib/printMonths";
 import { storedPaperQuery } from "@/lib/paper";
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, PrinterIcon, SearchIcon, TagPlusIcon, XIcon } from "./icons";
+import { useEscapeKey } from "@/lib/useEscapeKey";
+import { addMenuMoveIndex, PHONE_QUERY } from "@/lib/addMenu";
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, PrinterIcon, SearchIcon, TagPlusIcon, XIcon } from "./icons";
 
 // Prev/next stay real links (middle-click, open in new tab) styled as
 // icon-only buttons with a CSS tooltip, since IconButton renders a <button>.
@@ -36,6 +38,99 @@ function NavChevron({ href, label, icon }: { href: string; label: string; icon: 
         {label}
       </span>
     </span>
+  );
+}
+
+// One "+" button for every width. Desktop: straight to Add event (title and
+// N shortcut unchanged; "+ Season" sits beside it). Phones, where the bar has
+// no room for a second button: if seasons can be added, the same "+" opens a
+// two-item menu (Event / Season); otherwise it adds an event directly.
+function AddButton({ onAddClick, onAddSeasonClick }: { onAddClick?: () => void; onAddSeasonClick?: () => void }) {
+  const [phone, setPhone] = useState(false);
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const menuId = useId();
+  const hasMenu = phone && !!onAddSeasonClick;
+
+  useEffect(() => {
+    const mq = window.matchMedia(PHONE_QUERY);
+    const sync = () => setPhone(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  useEffect(() => {
+    if (!hasMenu) setOpen(false);
+  }, [hasMenu]);
+
+  const close = useCallback((restoreFocus = true) => {
+    setOpen(false);
+    if (restoreFocus) wrapRef.current?.querySelector<HTMLButtonElement>("button[aria-haspopup]")?.focus();
+  }, []);
+  useEscapeKey(() => close(), open);
+  useEffect(() => {
+    if (!open) return;
+    itemRefs.current[0]?.focus();
+    const onPointerDown = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) close(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open, close]);
+
+  function pick(fn?: () => void) {
+    close(false);
+    fn?.();
+  }
+  function onMenuKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Tab") return close(false);
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const items = itemRefs.current.filter(Boolean) as HTMLButtonElement[];
+    const cur = items.indexOf(document.activeElement as HTMLButtonElement);
+    items[addMenuMoveIndex(cur < 0 ? 0 : cur, items.length, e.key)]?.focus();
+  }
+
+  const itemClass =
+    "flex min-h-[44px] w-full items-center gap-2.5 px-4 text-left text-ui font-medium text-ink transition-colors duration-fast ease-apple hover:bg-fill focus-visible:bg-fill";
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <Button
+        variant="primary"
+        size="sm"
+        icon={<PlusIcon />}
+        data-tour="add-event-button"
+        title={hasMenu ? "Add event or season" : "Add event (N)"}
+        aria-label={hasMenu ? "Add event or season" : "Add event"}
+        aria-haspopup={hasMenu ? "menu" : undefined}
+        aria-expanded={hasMenu ? open : undefined}
+        aria-controls={hasMenu && open ? menuId : undefined}
+        className="[@media(pointer:coarse)]:min-h-[44px]"
+        onClick={() => (hasMenu ? setOpen((o) => !o) : onAddClick?.())}
+      >
+        <span className="hidden sm:inline">Add event</span>
+      </Button>
+      {hasMenu && open && (
+        <div
+          id={menuId}
+          role="menu"
+          aria-label="Add"
+          onKeyDown={onMenuKeyDown}
+          className="absolute right-0 top-full z-50 mt-1.5 w-44 overflow-hidden rounded-card border border-line bg-white py-1 shadow-lg"
+        >
+          <button ref={(el) => { itemRefs.current[0] = el; }} type="button" role="menuitem" className={itemClass} onClick={() => pick(onAddClick)}>
+            <PlusIcon className="text-navy" />
+            Event
+          </button>
+          <button ref={(el) => { itemRefs.current[1] = el; }} type="button" role="menuitem" className={itemClass} onClick={() => pick(onAddSeasonClick)}>
+            <CalendarIcon className="text-navy" />
+            Season
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -254,18 +349,7 @@ export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSe
                 + Season
               </Button>
             )}
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<PlusIcon />}
-              data-tour="add-event-button"
-              title="Add event (N)"
-              aria-label="Add event"
-              className="[@media(pointer:coarse)]:min-h-[44px]"
-              onClick={onAddClick}
-            >
-              <span className="hidden sm:inline">Add event</span>
-            </Button>
+            <AddButton onAddClick={onAddClick} onAddSeasonClick={onAddSeasonClick} />
             </>
           )}
         </div>
