@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState, useRef, useTransition, useEffect } from "react";
+import { useCallback, useMemo, useState, useRef, useTransition, useEffect, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { startOfMonth, endOfMonth } from "date-fns";
 import { toDateStr, todayStr, formatDateDisplay, seasonAddStart } from "@/lib/dates";
@@ -46,7 +46,8 @@ import { useUndo } from "@/lib/undo/UndoProvider";
 import { useIsEditor } from "@/lib/roleContext";
 import FocusHighlighter from "./FocusHighlighter";
 import PrintFit from "./PrintFit";
-import { DayNoteRow, EventChecklistProgress, EventOccurrence, EventRow, HolidayRow, LevelRow, OpenChecklistRow, SeasonRow } from "@/lib/types";
+import { DayNoteRow, EventChecklistProgress, EventOccurrence, EventRow, HolidayRow, LevelRow, SeasonRow } from "@/lib/types";
+import { OpenEventContext } from "@/lib/openEventContext";
 
 interface CalendarBoardProps {
   weeks: Date[][];
@@ -58,7 +59,7 @@ interface CalendarBoardProps {
   levels: LevelRow[];
   defaultAddDate: string;
   checklistProgress: Record<string, EventChecklistProgress>;
-  openChecklistRows: OpenChecklistRow[];
+  attention?: ReactNode;
 }
 
 type ModalState =
@@ -80,7 +81,7 @@ export default function CalendarBoard({
   levels,
   defaultAddDate,
   checklistProgress,
-  openChecklistRows,
+  attention,
 }: CalendarBoardProps) {
   const router = useRouter();
   const { isVisible } = useEventFilter();
@@ -419,8 +420,11 @@ export default function CalendarBoard({
     void moveSeries(occurrence, dragDelta(occurrence, targetDate));
   }
 
+  const openEvent = useCallback((event: EventRow) => setModal({ type: "editEvent", event }), []);
+
   return (
     <LevelColorProvider colorMap={colorMap}>
+      <OpenEventContext.Provider value={openEvent}>
       <EventSearchContext.Provider value={search}>
       <EventChecklistProvider progress={checklistProgress}>
       <FocusHighlighter />
@@ -444,9 +448,8 @@ export default function CalendarBoard({
                 }
               : undefined
           }
-          openChecklistRows={openChecklistRows}
+          attention={attention}
           onNavigate={navigate}
-          onOpenEvent={(event) => setModal({ type: "editEvent", event })}
           onAddSeasonClick={isEditor ? () => setSeasonModal({ type: "add", date: seasonAddStart(defaultAddDate, todayStr()) }) : undefined}
         />
         <div
@@ -586,6 +589,7 @@ export default function CalendarBoard({
       )}
       </EventChecklistProvider>
       </EventSearchContext.Provider>
+      </OpenEventContext.Provider>
     </LevelColorProvider>
   );
 }

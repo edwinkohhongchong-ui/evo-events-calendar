@@ -1,6 +1,6 @@
 import { isSameMonth } from "date-fns";
 import { getMonthGrid } from "@/lib/calendar";
-import { getCalendarDataWithChecklists, getOpenChecklistRows } from "@/lib/data";
+import { getCalendarDataWithChecklists } from "@/lib/data";
 import { expandEvents } from "@/lib/recurrence";
 import { applyOverrides } from "@/lib/overrides";
 import { computeSeasonSegments } from "@/lib/seasonBars";
@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import { clampYearMonth, parseDateStr, toDateStr } from "@/lib/dates";
 import CalendarBoard from "@/components/CalendarBoard";
+import AttentionPillSlot from "@/components/AttentionPillSlot";
 import CategoryListView from "@/components/CategoryListView";
 import { GeneralNotesPanel, MonthNotesPanel, NotesPanelFallback } from "@/components/NotesPanels";
 
@@ -34,10 +35,10 @@ export default async function Home({ searchParams }: HomeProps) {
   const defaultAddDate = toDateStr(monthStart);
 
   // One wave of parallel queries (events arrive with their checklist roll-ups).
-  // The notes panels read their own comments inside <Suspense> below, so they
-  // never hold the grid back.
-  const [{ events, holidays, seasons, overrides, levels, exceptions, dayNotes, checklistProgress }, openChecklistRows] =
-    await Promise.all([getCalendarDataWithChecklists(gridStartStr, gridEndStr), getOpenChecklistRows()]);
+  // The notes panels and the overdue pill read their own data inside <Suspense>
+  // below, so they never hold the grid back.
+  const { events, holidays, seasons, overrides, levels, exceptions, dayNotes, checklistProgress } =
+    await getCalendarDataWithChecklists(gridStartStr, gridEndStr);
   const eventsById = new Map(events.map((e) => [e.id, e]));
   const exceptionsByEventId = new Map<string, Set<string>>();
   for (const exception of exceptions) {
@@ -76,7 +77,11 @@ export default async function Home({ searchParams }: HomeProps) {
             levels={levels}
             defaultAddDate={defaultAddDate}
             checklistProgress={checklistProgress}
-            openChecklistRows={openChecklistRows}
+            attention={
+              <Suspense fallback={null}>
+                <AttentionPillSlot />
+              </Suspense>
+            }
           />
           <div className="print:hidden">
             <CategoryListView occurrences={inMonthOccurrences} levels={levels} defaultAddDate={defaultAddDate} />

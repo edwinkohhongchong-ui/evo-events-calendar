@@ -8,6 +8,10 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.167 — 2026-12-01
+
+- Faster page loads: the overdue pill now fills in a moment after the calendar instead of the calendar waiting for it (the slowest check on the page). It shows the same count, colour and list once loaded.
+
 ## v2.166 — 2026-12-01
 
 - Five Apple Calendar feeds, each with its own secret link: TEAMTEVO (every event, as before, same link) plus Adults, Uni, Poly and Youth. Each group feed shows Churchwide, Gathering and that group's own events; a generic TG event appears in the groups ticked in its Pastoral Focus. An event with a missing or unknown category stays out of the group feeds. A group link cannot open any other feed, and two identical links are refused.

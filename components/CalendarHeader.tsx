@@ -4,8 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format, addMonths, subMonths } from "date-fns";
-import { EventRow, LevelRow, OpenChecklistRow } from "@/lib/types";
-import AttentionPill from "./AttentionPill";
+import { LevelRow } from "@/lib/types";
 import { useIsEditor } from "@/lib/roleContext";
 import MonthPicker from "./MonthPicker";
 import LevelModal from "./LevelModal";
@@ -148,15 +147,15 @@ interface CalendarHeaderProps {
   levels: LevelRow[];
   onAddClick?: () => void;
   onAddSeasonClick?: () => void;
-  openChecklistRows?: OpenChecklistRow[];
-  onOpenEvent?: (event: EventRow) => void;
+  // Overdue pill, streamed in by the page; renders nothing until/unless it has rows.
+  attention?: ReactNode;
   // Month navigation goes through the board so it can show a pending state.
   onNavigate: (href: string) => void;
 }
 
 type LevelModalState = { type: "closed" } | { type: "add" } | { type: "edit"; level: LevelRow };
 
-export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSeasonClick, openChecklistRows = [], onOpenEvent, onNavigate }: CalendarHeaderProps) {
+export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSeasonClick, attention, onNavigate }: CalendarHeaderProps) {
   const router = useRouter();
   const isEditor = useIsEditor();
   const prev = subMonths(monthStart, 1);
@@ -211,7 +210,6 @@ export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSe
   // sentinel above it tells us when it is stuck so a hairline can appear.
   // The wrapper uses `contents` so the sticky row's containing block is the
   // tall calendar column, not this short header (sticky is bounded by its parent).
-  const showAttention = !!onOpenEvent && openChecklistRows.length > 0;
   const sentinelRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
@@ -292,11 +290,7 @@ export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSe
             Today
           </Link>
         </div>
-        {showAttention && (
-          <div className="hidden sm:block print:hidden">
-            <AttentionPill rows={openChecklistRows} onOpenEvent={onOpenEvent!} />
-          </div>
-        )}
+        <div className="hidden sm:block sm:empty:hidden print:hidden">{attention}</div>
         <div className="ml-auto flex items-center gap-2 print:hidden">
           {showSearch ? (
             <div className="absolute inset-0 z-10 flex items-center gap-2 bg-canvas px-2 sm:static sm:inset-auto sm:bg-transparent sm:px-0">
@@ -369,11 +363,7 @@ export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSe
         </div>
       </div>
 
-      {showAttention && (
-        <div className="mb-1 mt-2 sm:hidden print:hidden">
-          <AttentionPill rows={openChecklistRows} onOpenEvent={onOpenEvent!} />
-        </div>
-      )}
+      <div className="mb-1 mt-2 empty:hidden sm:hidden print:hidden">{attention}</div>
 
       <div className="print-legend mb-3 mt-2">
         <LevelChips
