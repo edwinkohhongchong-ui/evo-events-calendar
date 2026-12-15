@@ -469,7 +469,7 @@ export default function CalendarBoard({
           onNavigate={navigate}
           onAddSeasonClick={isEditor ? () => setSeasonModal({ type: "add", date: seasonAddStart(defaultAddDate, todayStr()) }) : undefined}
         />
-        <div className={compareKey ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-2 print:block" : undefined}>
+        <div className={compareKey ? "grid grid-cols-1 items-start gap-4 2xl:grid-cols-2 print:block" : undefined}>
         <div
           data-tour="calendar-grid"
           aria-busy={navPending}
@@ -519,7 +519,7 @@ export default function CalendarBoard({
           />
           </PrintFit>
         </div>
-        {/* Read-only compare month: beside the main grid on desktop, stacked below it on tablets, hidden on phones (the phone calendar is an agenda list). */}
+        {/* Read-only compare month: beside the main grid on very wide screens (2xl, 1536px+, where the notes columns still leave room), stacked below it otherwise, hidden on phones (the phone calendar is an agenda list). */}
         {compareKey && <div data-compare-pane className="print-hide hidden min-w-0 sm:block">{compare}</div>}
         </div>
         <p className="print-footer hidden print-show">Printed {formatDateDisplay(todayStr())}</p>

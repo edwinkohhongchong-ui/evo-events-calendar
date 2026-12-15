@@ -8,6 +8,10 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.173 — 2026-12-15
+
+- General Notes and Month Notes now stay in their usual left and right columns while Compare is open. The two months sit side by side on very wide screens (1536px and up) and stack one above the other on narrower ones, so each calendar stays readable.
+
 ## v2.172 — 2026-12-15
 
 - New Compare button in the calendar header opens a second, read-only month beside the main one (it opens on the same month last year). Pick any year and month, step with the arrows, jump back with "Same month last year", or close it with the X. The main month can change without moving it, and it stays after a refresh. On phones the button is hidden.

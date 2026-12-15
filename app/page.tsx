@@ -66,8 +66,7 @@ export default async function Home({ searchParams }: HomeProps) {
 
   return (
     <main className="max-w-[1600px] mx-auto px-4 py-4 sm:px-6 sm:py-5 print:max-w-none print:p-0">
-      {/* While comparing, the calendars need the full width, so the notes panels drop below them. */}
-      <div className={`grid grid-cols-1 ${isEditor && !compare ? "lg:grid-cols-[232px_minmax(0,1fr)_232px]" : ""} gap-4 lg:gap-6 items-start print:block`}>
+      <div className={`grid grid-cols-1 ${isEditor ? "lg:grid-cols-[232px_minmax(0,1fr)_232px]" : ""} gap-4 lg:gap-6 items-start print:block`}>
         {isEditor && (
         <div className="order-2 lg:order-1 print:hidden">
           <Suspense fallback={<NotesPanelFallback />}>
