@@ -53,6 +53,8 @@ const COLUMNS = [
   ["events", "updated_at", "020"],
   ["events", "owner", "025"],
   ["events", "is_major", "028"],
+  ["event_overrides", "preacher_name", "033"],
+  ["event_overrides", "gathering_type", "033"],
   ["telegram_digests", "last_attempt_at", "030"],
   ["telegram_digests", "last_error", "030"],
   ["telegram_digests", "last_status", "030"],

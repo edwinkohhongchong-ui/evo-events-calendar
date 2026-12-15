@@ -3,6 +3,7 @@ import { EventRow, EventOccurrence, OverrideRow } from "./types";
 import { computeEndTime } from "./timeMath";
 import { parseDateStr, toDateStr } from "./dates";
 import { computeSpanDays } from "./eventSpan";
+import { withOccurrenceGathering } from "./preacherOverride";
 
 // Applies an override's date/time/span deviation on top of an already-
 // expanded occurrence. new_date is always applied (it's always concrete —
@@ -32,10 +33,14 @@ function applyOverrideToOccurrence(occ: EventOccurrence, override: OverrideRow):
 
   return {
     ...occ,
+    // Preacher/type (and the auto-built "Gathering with ..." name) for this date only.
+    event: withOccurrenceGathering(occ.event, override),
     occurrenceDate: override.new_date,
     startTime,
     endTime,
-    isOverridden: true,
+    // "(moved)" badge: a preacher-only override isn't a move.
+    isOverridden:
+      override.new_date !== override.original_date || override.new_time != null || override.new_end_date != null,
     spanEndDate: override.new_end_date ?? shiftedSpanEndDate,
   };
 }

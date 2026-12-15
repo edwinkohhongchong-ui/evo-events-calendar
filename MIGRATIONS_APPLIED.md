@@ -48,12 +48,13 @@ it immediately after confirming a migration has been run.
 | 030 | supabase_migration_030_digest_run_status.sql | Telegram digest run status: telegram_digests.last_attempt_at, last_error, last_status; lets the second daily cron run recover a crashed send and shows Last run on the Reminders page (idempotent, no data changes; the app works before it is run) | Yes (run by Edwin, 22 Oct 2026; two scheduled runs confirmed in Vercel) |
 | 031 | supabase_migration_031_sg_public_holidays_2026_2027.sql | Singapore public holidays check (MOM): moves Hari Raya Puasa 2026 from 20 to 21 Mar if still wrong, adds any missing 2026 public holiday / in-lieu Monday and the 2027 public holidays incl. Mon 8 Feb 2027 in lieu of CNY Day 2 (idempotent; only adds missing rows, never deletes or renames) | Yes (run by Edwin, 1 Dec 2026) |
 | 032 | supabase_migration_032_in_lieu_notes.sql | Notes (details) on the Sunday public holidays and their in-lieu Mondays, 2026-2027 (idempotent; fills only empty notes, never overwrites yours) | Yes (run by Edwin, 1 Dec 2026) |
+| 033 | supabase_migration_033_override_preacher.sql | Per-date preacher and Gathering Type on repeating Gatherings: event_overrides.preacher_name text and event_overrides.gathering_type text (both nullable; null inherits; preacher '' = no preacher that date) (idempotent, no data changes) | Yes (run by Edwin, 15 Dec 2026) |
 
 Note: numbering starts at 002 — there is no `supabase_migration_001_*.sql` file
 in this repo (the initial schema lives in `supabase_schema.sql`).
 
 
-Next available migration number: **031**. (Indexes on event_overrides and event_exceptions were considered and skipped: their unique (event_id, original_date) constraints already index those lookups.)
+Next available migration number: **034**. (Indexes on event_overrides and event_exceptions were considered and skipped: their unique (event_id, original_date) constraints already index those lookups.)
 
 Run `npm run check:schema` (read-only; uses `.env.local`) to see which tables/columns above actually exist in the live database.
 

@@ -2,6 +2,7 @@ import { addDays } from "date-fns";
 import { parseDateStr, toDateStr } from "./dates";
 import { computeSpanDays } from "./eventSpan";
 import { EventRow, ExceptionRow, OverrideRow } from "./types";
+import { withOccurrenceGathering } from "./preacherOverride";
 
 // Singapore has been a fixed UTC+8 with no DST since 1982 — a single
 // STANDARD component covers every date this app will ever export.
@@ -141,7 +142,7 @@ function buildOverrideEvent(event: EventRow, override: OverrideRow, o: Required<
     `DTSTAMP:${dtStamp()}`,
   ];
   lines.push(...dtStartEnd(override.new_date, effectiveEnd, effectiveTime, event.end_time));
-  lines.push(...textFields(event, o));
+  lines.push(...textFields(withOccurrenceGathering(event, override), o));
   lines.push(...VALARM);
   lines.push("END:VEVENT");
   return lines;

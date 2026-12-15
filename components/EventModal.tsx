@@ -10,9 +10,11 @@ import {
   updateEvent,
   getEventById,
   detachOccurrence,
+  setOccurrenceGathering,
   splitSeriesFromOccurrence,
   EventFormValues,
 } from "@/lib/actions";
+import { autoGatheringName } from "@/lib/preacherOverride";
 import { unwrap } from "@/lib/actionResult";
 import { isEventConflict } from "@/lib/eventConflict";
 import { DeleteRequest, deleteScopeOccurrence } from "@/lib/eventDelete";
@@ -204,6 +206,8 @@ function EventModalInner({
   const [series, setSeries] = useState(event?.series ?? "");
   const [preacherName, setPreacherName] = useState(event?.preacher_name ?? "");
   const [preacherDraft, setPreacherDraft] = useState(event?.preacher_name ?? "");
+  const [typeDraft, setTypeDraft] = useState<GatheringType>(event?.gathering_type ?? GATHERING_TYPES[0]);
+  const [gatherEditing, setGatherEditing] = useState(false);
   const [preacherSaving, setPreacherSaving] = useState(false);
   const [sermonTitle, setSermonTitle] = useState(event?.sermon_title ?? "");
   const [theme, setTheme] = useState(event?.theme ?? "");
@@ -346,10 +350,6 @@ function EventModalInner({
 
   // "Gathering with Edwin Koh" — Gathering Type alone if no preacher is set
   // yet. Only auto-applied while the user hasn't typed into Name directly.
-  function autoGatheringName(type: GatheringType, preacher: string): string {
-    return preacher.trim() ? `${type} with ${preacher.trim()}` : type;
-  }
-
   function handleGatheringTypeChange(type: GatheringType) {
     setGatheringType(type);
     if (!nameTouched) {
@@ -388,7 +388,7 @@ function EventModalInner({
   }
 
   // The form's current state as saveable values (shared by Save and the inline preacher edit).
-  function buildValues(nameValue: string, preacher: string): EventFormValues {
+  function buildValues(nameValue: string, preacher: string, type: GatheringType = gatheringType): EventFormValues {
     const baseName = nameValue.trim();
     return {
       name: eventType === "Event" ? applyTitlePrefix(baseName, pastoralFocus) : baseName,
@@ -409,7 +409,7 @@ function EventModalInner({
       pastoral_poly: eventType === "Event" && pastoralFocus.poly,
       pastoral_uni: eventType === "Event" && pastoralFocus.uni,
       pastoral_adults: eventType === "Event" && pastoralFocus.adults,
-      gathering_type: eventType === "Gathering" ? gatheringType : null,
+      gathering_type: eventType === "Gathering" ? type : null,
       series: eventType === "Gathering" ? series.trim() || null : null,
       preacher_name: eventType === "Gathering" ? preacher.trim() || null : null,
       sermon_title: eventType === "Gathering" ? sermonTitle.trim() || null : null,
@@ -417,32 +417,44 @@ function EventModalInner({
     };
   }
 
-  // Inline preacher edit from the details view. Preacher lives on the event row
-  // (not an override), so on a repeating series this applies to the clicked
-  // occurrence only, the same as "Only this event" in the edit form.
-  useEffect(() => {
-    if (step === "view") setPreacherDraft(preacherName);
-  }, [step, preacherName]);
+  // Quick edit of Gathering Type + Preacher from the details view (click the
+  // title). On a repeating series it is stored as a per-date override, so that
+  // Sunday stays in the series with its own preacher/type (clearing the preacher
+  // means "no preacher this date"). A single event edits its own row. A series
+  // opened without a specific occurrence has no date to attach it to, so the
+  // quick edit isn't offered there (use Edit).
+  const canQuickEditGathering =
+    isEditor && mode === "edit" && eventType === "Gathering" && !!event && (!isRecurringSeries || !!occurrence);
 
-  async function savePreacherInline() {
-    if (!event || !isEditor || preacherSaving) return;
+  function startGatherEdit() {
+    setPreacherDraft(preacherName);
+    setTypeDraft(gatheringType);
+    setFormError(null);
+    setGatherEditing(true);
+  }
+
+  async function saveGatheringInline() {
+    if (!event || !canQuickEditGathering || preacherSaving) return;
     const next = preacherDraft.trim();
-    if (next === preacherName.trim()) return;
-    const wasAuto = name === autoGatheringName(gatheringType, preacherName);
-    const values = buildValues(wasAuto ? autoGatheringName(gatheringType, next) : name, next);
+    if (next === preacherName.trim() && typeDraft === gatheringType) {
+      setGatherEditing(false);
+      return;
+    }
     setPreacherSaving(true);
     setFormError(null);
     try {
       if (canChooseScope && occurrence) {
-        const affected = unwrap(await detachOccurrence(event, occurrence.originalDate, values, lockToken));
-        record(`Edit "${values.name}" (only this event)`, affected);
+        const affected = unwrap(await setOccurrenceGathering(event, occurrence.originalDate, next, typeDraft));
+        record(`Set preacher on "${name}" (${occurrence.originalDate})`, affected);
       } else {
+        const wasAuto = name === autoGatheringName(gatheringType, preacherName);
+        const values = buildValues(wasAuto ? autoGatheringName(typeDraft, next) : name, next, typeDraft);
         const affected = unwrap(await updateEvent(event.id, values, lockToken));
         record(`Edit "${values.name}"`, affected);
       }
       onSaved();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Couldn't save the preacher. Check your connection and try again.";
+      const message = err instanceof Error ? err.message : "Couldn't save. Check your connection and try again.";
       setConflict(isEventConflict(message));
       setFormError(message);
       setPreacherSaving(false);
@@ -662,7 +674,65 @@ function EventModalInner({
             )}
             {isMajor && <Pill variant="gold">★ Big event</Pill>}
           </div>
-          <div className="break-words text-title text-ink">{name}</div>
+          {gatherEditing && canQuickEditGathering ? (
+            <div className="flex flex-col gap-2 rounded-md border border-line p-2">
+              <label className="flex flex-col gap-1">
+                <span className={LABEL}>Gathering type</span>
+                <select
+                  value={typeDraft}
+                  onChange={(e) => setTypeDraft(e.target.value as GatheringType)}
+                  disabled={preacherSaving}
+                  className={INPUT}
+                >
+                  {GATHERING_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className={LABEL}>Preacher name</span>
+                <input
+                  value={preacherDraft}
+                  onChange={(e) => setPreacherDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      saveGatheringInline();
+                    }
+                  }}
+                  disabled={preacherSaving}
+                  placeholder="Add preacher"
+                  autoFocus
+                  className={INPUT}
+                />
+              </label>
+              <div className="text-ui text-ink-2">
+                Saves as &ldquo;{autoGatheringName(typeDraft, preacherDraft)}&rdquo;
+                {isRecurringSeries ? ` for ${formatDateDisplay(eventDate)} only.` : "."}
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" onClick={() => setGatherEditing(false)} disabled={preacherSaving}>
+                  Cancel
+                </Button>
+                <Button onClick={saveGatheringInline} loading={preacherSaving}>
+                  {preacherSaving ? "Saving…" : "Save"}
+                </Button>
+              </div>
+            </div>
+          ) : canQuickEditGathering ? (
+            <button
+              type="button"
+              onClick={startGatherEdit}
+              title="Edit gathering type and preacher"
+              className="self-start break-words text-left text-title text-ink hover:underline"
+            >
+              {name}
+            </button>
+          ) : (
+            <div className="break-words text-title text-ink">{name}</div>
+          )}
           <div className="flex min-w-0 flex-col gap-1.5 break-words text-ui text-ink">
             <div>
               {formatDateDisplay(eventDate)}
@@ -711,7 +781,7 @@ function EventModalInner({
                   ))}
               </div>
             )}
-          {eventType === "Gathering" && (series || preacherName || sermonTitle || theme || (isEditor && mode === "edit")) && (
+          {eventType === "Gathering" && (series || preacherName || sermonTitle || theme) && (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-ui">
               {series && (
                 <>
@@ -719,34 +789,11 @@ function EventModalInner({
                   <dd className="min-w-0 break-words">{series}</dd>
                 </>
               )}
-              {isEditor && mode === "edit" ? (
+              {preacherName && (
                 <>
-                  <dt className="self-center text-ink-2">Preacher</dt>
-                  <dd className="min-w-0">
-                    <input
-                      value={preacherDraft}
-                      onChange={(e) => setPreacherDraft(e.target.value)}
-                      onBlur={savePreacherInline}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          e.currentTarget.blur();
-                        }
-                      }}
-                      disabled={preacherSaving}
-                      placeholder="Add preacher"
-                      aria-label="Preacher name"
-                      className={INPUT}
-                    />
-                  </dd>
+                  <dt className="text-ink-2">Preacher</dt>
+                  <dd className="min-w-0 break-words">{preacherName}</dd>
                 </>
-              ) : (
-                preacherName && (
-                  <>
-                    <dt className="text-ink-2">Preacher</dt>
-                    <dd className="min-w-0 break-words">{preacherName}</dd>
-                  </>
-                )
               )}
               {sermonTitle && (
                 <>

@@ -17,6 +17,7 @@ import { pickEventColumns, pickSeriesShiftColumns } from "./pickColumns";
 import { planSeriesShift } from "./seriesShift";
 import { planTruncateFollowing } from "./seriesTruncate";
 import { MAJOR_MIGRATION_HINT, isMissingMajorColumn, withMajor } from "./majorEvent";
+import { PREACHER_MIGRATION_HINT, hasGatheringOverride, isGatheringType, planGatheringOverride } from "./preacherOverride";
 import { OWNER_MIGRATION_HINT, isMissingOwnerColumn, withOwner } from "./owner";
 
 // Optimistic-lock helpers shared by the event writes below. Every
@@ -118,8 +119,9 @@ async function moveOccurrenceImpl(
 
   const hasTimeOverride = existing?.new_time != null;
   const hasSpanOverride = existing?.new_end_date != null;
+  const hasPreacherOverride = hasGatheringOverride(existing);
 
-  if (newDate === originalDate && !hasTimeOverride && !hasSpanOverride) {
+  if (newDate === originalDate && !hasTimeOverride && !hasSpanOverride && !hasPreacherOverride) {
     if (existing) {
       const { error } = await supabase.from("event_overrides").delete().eq("id", existing.id);
       if (error) {
@@ -196,13 +198,14 @@ async function retimeOccurrenceImpl(
 
   const dateIsNatural = !existing || existing.new_date === originalDate;
   const spanIsNatural = !existing || existing.new_end_date == null;
+  const preacherIsNatural = !hasGatheringOverride(existing);
   // Compare by minute value, not string equality — event.event_time is
   // stored as "HH:mm:ss" but computed drag times are "HH:mm", so a strict
   // string comparison would never match even when genuinely back to natural.
   const timeIsNatural =
     event.event_time != null && timeStrToMinutes(newTime) === timeStrToMinutes(event.event_time);
 
-  if (timeIsNatural && dateIsNatural && spanIsNatural) {
+  if (timeIsNatural && dateIsNatural && spanIsNatural && preacherIsNatural) {
     if (existing) {
       const { error } = await supabase.from("event_overrides").delete().eq("id", existing.id);
       if (error) {
@@ -635,8 +638,9 @@ async function extendOccurrenceSpanImpl(
   const dateIsNatural = !existing || existing.new_date === originalDate;
   const timeIsNatural = !existing || existing.new_time == null;
   const spanIsNatural = newEndDate === naturalEndDate;
+  const preacherIsNatural = !hasGatheringOverride(existing);
 
-  if (spanIsNatural && dateIsNatural && timeIsNatural) {
+  if (spanIsNatural && dateIsNatural && timeIsNatural && preacherIsNatural) {
     if (existing) {
       const { error } = await supabase.from("event_overrides").delete().eq("id", existing.id);
       if (error) {
@@ -732,8 +736,9 @@ async function moveOccurrenceStartImpl(
   const dateIsNatural = newStartDate === originalDate;
   const spanIsNatural = dateIsNatural && endDate === naturalEndDate;
   const timeIsNatural = !existing || existing.new_time == null;
+  const preacherIsNatural = !hasGatheringOverride(existing);
 
-  if (dateIsNatural && spanIsNatural && timeIsNatural) {
+  if (dateIsNatural && spanIsNatural && timeIsNatural && preacherIsNatural) {
     if (existing) {
       const { error } = await supabase.from("event_overrides").delete().eq("id", existing.id);
       if (error) {
@@ -931,9 +936,79 @@ async function deleteFollowingImpl(event: EventRow, originalDate: string, expect
   return affected;
 }
 
+// Sets ONE date's preacher and Gathering Type on a repeating series, keeping
+// that date in the series (unlike detachOccurrence). Stored in
+// event_overrides.preacher_name / gathering_type (migration 033): see
+// lib/preacherOverride.ts. Non-repeating events edit the event row instead.
+async function setOccurrenceGatheringImpl(
+  event: EventRow,
+  originalDate: string,
+  preacher: string | null,
+  gatheringType: GatheringType | null
+): Promise<AffectedRow[]> {
+  await requireRole("editor");
+  const failMessage = "Something went wrong saving the preacher. Please try again.";
+  if (event.recurring === "None") throw new Error("This event doesn't repeat. Edit the event instead.");
+  if (preacher != null && typeof preacher !== "string") throw new Error("Preacher must be a name.");
+  if ((preacher ?? "").length > 120) throw new Error("Preacher must be 120 characters or fewer.");
+  if (gatheringType != null && !isGatheringType(gatheringType)) throw new Error("Choose a valid Gathering Type.");
+
+  // Plan against the stored series row, never the client's copy.
+  const series = (await fetchRow("events", event.id)) as EventRow | null;
+  if (!series) throw new Error("Event not found.");
+  const { data: existing, error: fetchError } = await supabase
+    .from("event_overrides")
+    .select("*")
+    .eq("event_id", event.id)
+    .eq("original_date", originalDate)
+    .maybeSingle();
+  if (fetchError) {
+    console.error(fetchError);
+    throw new Error(failMessage);
+  }
+
+  const plan = planGatheringOverride(existing, series, { preacher, type: gatheringType });
+  const log = () =>
+    logActivity({ action: "edited", entity: "event", entityId: event.id, label: event.name, itemDate: originalDate });
+  const fail = (error: { code?: string; message?: string }): never => {
+    console.error(error);
+    if (/preacher_name|gathering_type/i.test(error.message ?? "") || error.code === "42703" || error.code === "PGRST204") {
+      throw new Error(PREACHER_MIGRATION_HINT);
+    }
+    throw new Error(failMessage);
+  };
+
+  if (plan.kind === "none") return [];
+  if (plan.kind === "delete") {
+    const { error } = await supabase.from("event_overrides").delete().eq("id", existing!.id);
+    if (error) fail(error);
+    await log();
+    return [{ table: "event_overrides", id: existing!.id, before: existing, after: null }];
+  }
+  const fields = { preacher_name: plan.preacher_name, gathering_type: plan.gathering_type };
+  if (plan.kind === "update") {
+    const { data, error } = await supabase.from("event_overrides").update(fields).eq("id", existing!.id).select().single();
+    if (error) fail(error);
+    await log();
+    return [{ table: "event_overrides", id: existing!.id, before: existing, after: data }];
+  }
+  const { data, error } = await supabase
+    .from("event_overrides")
+    .insert({ event_id: event.id, original_date: originalDate, new_date: originalDate, ...fields })
+    .select()
+    .single();
+  if (error) fail(error);
+  await log();
+  return [{ table: "event_overrides", id: data.id, before: null, after: data }];
+}
+
 // Public Server Actions: every one returns an ActionResult (see lib/actionResult.ts).
 export async function moveOccurrence(...args: Parameters<typeof moveOccurrenceImpl>) {
   return runAction(() => moveOccurrenceImpl(...args));
+}
+
+export async function setOccurrenceGathering(...args: Parameters<typeof setOccurrenceGatheringImpl>) {
+  return runAction(() => setOccurrenceGatheringImpl(...args));
 }
 
 export async function retimeOccurrence(...args: Parameters<typeof retimeOccurrenceImpl>) {

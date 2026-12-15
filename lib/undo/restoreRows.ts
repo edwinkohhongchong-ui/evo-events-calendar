@@ -30,7 +30,7 @@ const ALLOWED: Record<UndoTable, ReadonlySet<string>> = {
   reminder_templates: new Set([...SYSTEM, ...keys(REMINDER_TEMPLATE_COLUMNS)]),
   day_notes: new Set([...SYSTEM, ...keys(DAY_NOTE_COLUMNS)]),
   event_checklist_items: new Set([...SYSTEM, ...keys(EVENT_CHECKLIST_ITEM_COLUMNS)]),
-  event_overrides: new Set([...SYSTEM, "event_id", "original_date", "new_date", "new_time", "new_end_date"]),
+  event_overrides: new Set([...SYSTEM, "event_id", "original_date", "new_date", "new_time", "new_end_date", "preacher_name", "gathering_type"]),
   event_exceptions: new Set([...SYSTEM, "event_id", "original_date"]),
   note_comments: new Set([...SYSTEM, "scope", "year", "month", "author_name", "content", "parent_id"]),
   checklist_templates: new Set([...SYSTEM, "name"]),

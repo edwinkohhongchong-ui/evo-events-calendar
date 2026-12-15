@@ -346,6 +346,11 @@ export interface OverrideRow {
   new_date: string; // yyyy-MM-dd — the effective date, always set even on a time-only override
   new_time: string | null; // HH:mm:ss — null means no time override, use the base event's event_time
   new_end_date: string | null; // yyyy-MM-dd — null means no span override, use the natural span
+  // Migration 033. null = inherit the series' preacher; "" = no preacher on this
+  // date; otherwise this date's preacher. Absent on rows read before 033 is run.
+  preacher_name?: string | null;
+  // Migration 033. null = inherit the series' Gathering Type.
+  gathering_type?: GatheringType | null;
   created_at: string;
 }
 

@@ -28,7 +28,7 @@ type Role = "viewer" | "editor";
 // checklist item).
 const POLICY: Record<string, Record<string, Role>> = {
   "lib/actions.ts": {
-    moveOccurrence: "editor", retimeOccurrence: "editor", createEvent: "editor", updateEvent: "editor",
+    moveOccurrence: "editor", setOccurrenceGathering: "editor", retimeOccurrence: "editor", createEvent: "editor", updateEvent: "editor",
     getEventById: "viewer", deleteEvent: "editor", detachOccurrence: "editor",
     splitSeriesFromOccurrence: "editor", extendOccurrenceSpan: "editor", moveOccurrenceStart: "editor",
     deleteOccurrence: "editor", shiftSeries: "editor", deleteFollowing: "editor",

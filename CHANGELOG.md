@@ -8,6 +8,11 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.171 — 2026-12-15
+
+- Each Sunday of a repeating Gathering can now have its own preacher (and Gathering Type) while staying in the series. Run migration 033 in Supabase before this version goes live.
+- In the first-click details window, Editors click the Gathering's title to edit Gathering Type and Preacher Name together, with one Save / Cancel. The name updates to e.g. "Gathering with Bob"; on a repeating series it changes that one date only, and clearing the preacher means no preacher that day. Viewers see it read-only.
+
 ## v2.169 — 2026-12-15
 
 - A repeating event with no Repeat Until date now simply repeats until you set one, so the red "Set a Repeat Until date, or confirm..." error and the confirm checkbox are gone. A short hint under the date says so; you can still set an end date any time.
