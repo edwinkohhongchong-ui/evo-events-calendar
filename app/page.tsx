@@ -13,6 +13,7 @@ import CompareHeader from "@/components/CompareHeader";
 import CompareBody, { CompareFallback, loadCompareMonth } from "@/components/CompareBody";
 import { parseCompareParam } from "@/lib/compare";
 import CategoryListView from "@/components/CategoryListView";
+import NotesRail from "@/components/NotesRail";
 import { GeneralNotesPanel, MonthNotesPanel, NotesPanelFallback } from "@/components/NotesPanels";
 
 // This is a live, mutable calendar (drag-and-drop, add/edit/delete) — every
@@ -67,13 +68,15 @@ export default async function Home({ searchParams }: HomeProps) {
   );
 
   return (
-    <main className="max-w-[1600px] mx-auto px-4 py-4 sm:px-6 sm:py-5 print:max-w-none print:p-0">
-      <div className={`grid grid-cols-1 ${isEditor ? "lg:grid-cols-[232px_minmax(0,1fr)_232px]" : ""} gap-4 lg:gap-6 items-start print:block`}>
+    <main className={`${compare ? "max-w-[2400px]" : "max-w-[1600px]"} mx-auto px-4 py-4 sm:px-6 sm:py-5 print:max-w-none print:p-0`}>
+      <div className={`grid grid-cols-1 ${isEditor ? (compare ? "lg:grid-cols-[232px_minmax(0,1fr)_232px] min-[1760px]:grid-cols-[44px_minmax(0,1fr)_44px] min-[1760px]:gap-3" : "lg:grid-cols-[232px_minmax(0,1fr)_232px]") : ""} gap-4 lg:gap-6 items-start print:block`}>
         {isEditor && (
         <div className="order-2 lg:order-1 print:hidden">
-          <Suspense fallback={<NotesPanelFallback />}>
-            <GeneralNotesPanel />
-          </Suspense>
+          <NotesRail label="General notes" side="left" compare={compare !== null}>
+            <Suspense fallback={<NotesPanelFallback />}>
+              <GeneralNotesPanel />
+            </Suspense>
+          </NotesRail>
         </div>
         )}
         <div className="order-1 lg:order-2 min-w-0">
@@ -110,9 +113,11 @@ export default async function Home({ searchParams }: HomeProps) {
         </div>
         {isEditor && (
         <div className="order-3 print:hidden">
-          <Suspense key={`${year}-${month}`} fallback={<NotesPanelFallback />}>
-            <MonthNotesPanel year={year} month={month} />
-          </Suspense>
+          <NotesRail label="Month notes" side="right" compare={compare !== null}>
+            <Suspense key={`${year}-${month}`} fallback={<NotesPanelFallback />}>
+              <MonthNotesPanel year={year} month={month} />
+            </Suspense>
+          </NotesRail>
         </div>
         )}
       </div>

@@ -131,8 +131,8 @@ export default function CalendarBoard({
       compareHref(searchParams.toString(), compareKey ? null : defaultCompareKey(monthStart.getFullYear(), monthStart.getMonth() + 1)),
       { scroll: false }
     );
-    // Opening with the stacked layout (below 2xl) puts the pane under the whole grid, off screen; bring it into view.
-    if (!compareKey && !window.matchMedia("(min-width: 1536px)").matches) setScrollToCompare(true);
+    // Opening with the stacked layout (below 1760px) puts the pane under the whole grid, off screen; bring it into view.
+    if (!compareKey && !window.matchMedia("(min-width: 1760px)").matches) setScrollToCompare(true);
   }, [router, searchParams, compareKey, monthStart]);
   const [scrollToCompare, setScrollToCompare] = useState(false);
   useEffect(() => {
@@ -478,7 +478,7 @@ export default function CalendarBoard({
           onNavigate={navigate}
           onAddSeasonClick={isEditor ? () => setSeasonModal({ type: "add", date: seasonAddStart(defaultAddDate, todayStr()) }) : undefined}
         />
-        <div className={compareKey ? "grid grid-cols-1 items-start gap-4 2xl:grid-cols-2 print:block" : undefined}>
+        <div className={compareKey ? "grid grid-cols-1 items-start gap-4 min-[1760px]:grid-cols-2 print:block" : undefined}>
         <div
           data-tour="calendar-grid"
           aria-busy={navPending}
@@ -528,7 +528,7 @@ export default function CalendarBoard({
           />
           </PrintFit>
         </div>
-        {/* Read-only compare month: beside the main grid on very wide screens (2xl, 1536px+, where the notes columns still leave room), stacked below it otherwise, hidden on phones (the phone calendar is an agenda list). */}
+        {/* Read-only compare month: beside the main grid on very wide screens (1760px+, where each day column stays about 110px or wider), stacked below it otherwise, hidden on phones (the phone calendar is an agenda list). */}
         {compareKey && <div data-compare-pane className="print-hide hidden min-w-0 scroll-mt-28 sm:block">{compare}</div>}
         </div>
         <p className="print-footer hidden print-show">Printed {formatDateDisplay(todayStr())}</p>

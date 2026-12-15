@@ -8,6 +8,11 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.183 — 2026-12-15
+
+- Compare has more room. On screens 1760px wide and up, General Notes and Month Notes shrink to two slim tabs at the edges while Compare is open, so each day column is about 110px or wider; click a tab to open that panel as a floating card (Esc or the X closes it). Narrower screens stack the two months, with the notes columns as before.
+- Long titles no longer break letter by letter in narrow Compare days: holiday names keep a minimum width and wrap on whole words (a very long word is clipped), and event names run to two lines instead of cutting off after a few letters.
+
 ## v2.181 — 2026-12-15
 
 - Compare now scrolls into view when it opens below the main month, the button says "Compare" from 1024px wide, and the Compare pane is labelled "View only · events only". The tour has a Compare step.

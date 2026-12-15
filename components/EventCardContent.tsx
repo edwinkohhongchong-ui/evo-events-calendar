@@ -13,10 +13,13 @@ import BigEventMarker from "./ui/BigEventMarker";
 export default function EventCardContent({
   occurrence,
   lifted = false,
+  wrapName = false,
 }: {
   occurrence: EventOccurrence;
   /** True for the drag overlay: subtle lift (shadow + slight scale). */
   lifted?: boolean;
+  /** Narrow read-only cells (Compare): let the name run to two lines instead of truncating. */
+  wrapName?: boolean;
 }) {
   const { event } = occurrence;
   const dimmed = useIsDimmed(event.id) && !lifted;
@@ -67,7 +70,7 @@ export default function EventCardContent({
     >
       {/* The marker sits outside the truncated name so a long name can't clip it. */}
       <div className="flex min-w-0 items-baseline text-chip font-medium">
-        <span className="min-w-0 truncate">
+        <span className={wrapName ? "min-w-0 line-clamp-2" : "min-w-0 truncate"}>
           {event.name}
           {nextDay && <span className="ml-1 text-micro font-normal text-ink-2">(next day)</span>}
           {occurrence.isOverridden && <span className="ml-1 text-micro font-normal text-ink-2">(moved)</span>}

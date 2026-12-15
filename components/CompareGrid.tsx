@@ -132,7 +132,7 @@ function CompareChip({ occurrence }: { occurrence: EventOccurrence }) {
   const { bind, card } = useEventPreview(occurrence);
   return (
     <div data-compare-event {...bind} tabIndex={0} className="rounded-chip focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy">
-      <EventCardContent occurrence={occurrence} />
+      <EventCardContent occurrence={occurrence} wrapName />
       {card}
     </div>
   );
