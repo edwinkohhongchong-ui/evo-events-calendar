@@ -24,6 +24,7 @@ import HolidayModal from "./HolidayModal";
 import SeasonModal from "./SeasonModal";
 import ErrorBanner from "./ErrorBanner";
 import InfoNotice from "./InfoNotice";
+import { compareHref, defaultCompareKey, withCompare } from "@/lib/compare";
 import { handoffToModalInitial } from "@/lib/quickAdd";
 import { buildDayIndex } from "@/lib/dayIndex";
 import { occurrenceKey } from "@/lib/occurrenceKey";
@@ -60,6 +61,9 @@ interface CalendarBoardProps {
   defaultAddDate: string;
   checklistProgress: Record<string, EventChecklistProgress>;
   attention?: ReactNode;
+  // Open compare month ("YYYY-MM") and its server-rendered pane, or null when closed.
+  compareKey: string | null;
+  compare: ReactNode;
 }
 
 type ModalState =
@@ -82,6 +86,8 @@ export default function CalendarBoard({
   defaultAddDate,
   checklistProgress,
   attention,
+  compareKey,
+  compare,
 }: CalendarBoardProps) {
   const router = useRouter();
   const { isVisible } = useEventFilter();
@@ -96,7 +102,8 @@ export default function CalendarBoard({
   // which gates clearing the optimistic drag patches. The old month stays on
   // screen, dimmed, until the next one arrives.
   const [navPending, startNavTransition] = useTransition();
-  const navigate = useCallback((href: string) => startNavTransition(() => router.push(href)), [router]);
+  // Main-month navigation keeps an open compare pane on its own month.
+  const navigate = useCallback((href: string) => startNavTransition(() => router.push(withCompare(href, compareKey))), [router, compareKey]);
   // Keyed by occurrence so several gestures can be in flight at once (drag
   // two events quickly and both stay put instead of the first snapping back).
   const [optimisticMove, setOptimisticMove] = useState<Record<string, string>>({});
@@ -119,6 +126,14 @@ export default function CalendarBoard({
   const [notice, setNotice] = useState<string | null>(null);
   // Bounced here from an Editor-only page by middleware: say so once, then tidy the URL.
   const searchParams = useSearchParams();
+  const toggleCompare = useCallback(
+    () =>
+      router.push(
+        compareHref(searchParams.toString(), compareKey ? null : defaultCompareKey(monthStart.getFullYear(), monthStart.getMonth() + 1)),
+        { scroll: false }
+      ),
+    [router, searchParams, compareKey, monthStart]
+  );
   const editorsOnlyHint = searchParams.get("notice") === "editors-only";
   useEffect(() => {
     if (!editorsOnlyHint) return;
@@ -449,14 +464,17 @@ export default function CalendarBoard({
               : undefined
           }
           attention={attention}
+          compareOpen={compareKey !== null}
+          onToggleCompare={toggleCompare}
           onNavigate={navigate}
           onAddSeasonClick={isEditor ? () => setSeasonModal({ type: "add", date: seasonAddStart(defaultAddDate, todayStr()) }) : undefined}
         />
+        <div className={compareKey ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-2 print:block" : undefined}>
         <div
           data-tour="calendar-grid"
           aria-busy={navPending}
           // The delay keeps fast loads from flickering; only a slow one dims.
-          className={navPending ? "opacity-60 transition-opacity delay-200 duration-base print:opacity-100" : "transition-opacity"}
+          className={`min-w-0 ${navPending ? "opacity-60 transition-opacity delay-200 duration-base print:opacity-100" : "transition-opacity"}`}
         >
           <div className="sm:hidden print-hide">
             <MonthAgenda
@@ -500,6 +518,9 @@ export default function CalendarBoard({
             onSeasonClick={(season) => setSeasonModal({ type: "edit", season })}
           />
           </PrintFit>
+        </div>
+        {/* Read-only compare month: beside the main grid on desktop, stacked below it on tablets, hidden on phones (the phone calendar is an agenda list). */}
+        {compareKey && <div data-compare-pane className="print-hide hidden min-w-0 sm:block">{compare}</div>}
         </div>
         <p className="print-footer hidden print-show">Printed {formatDateDisplay(todayStr())}</p>
         <DragOverlay>{activeOcc && <EventCardContent occurrence={activeOcc} lifted />}</DragOverlay>

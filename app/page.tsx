@@ -9,6 +9,9 @@ import { headers } from "next/headers";
 import { clampYearMonth, parseDateStr, toDateStr } from "@/lib/dates";
 import CalendarBoard from "@/components/CalendarBoard";
 import AttentionPillSlot from "@/components/AttentionPillSlot";
+import CompareHeader from "@/components/CompareHeader";
+import CompareBody, { CompareFallback, loadCompareMonth } from "@/components/CompareBody";
+import { parseCompareParam } from "@/lib/compare";
 import CategoryListView from "@/components/CategoryListView";
 import { GeneralNotesPanel, MonthNotesPanel, NotesPanelFallback } from "@/components/NotesPanels";
 
@@ -20,7 +23,7 @@ import { GeneralNotesPanel, MonthNotesPanel, NotesPanelFallback } from "@/compon
 export const dynamic = "force-dynamic";
 
 interface HomeProps {
-  searchParams: { year?: string; month?: string };
+  searchParams: { year?: string; month?: string; compare?: string | string[] };
 }
 
 export default async function Home({ searchParams }: HomeProps) {
@@ -33,6 +36,11 @@ export default async function Home({ searchParams }: HomeProps) {
   const gridStartStr = toDateStr(gridStart);
   const gridEndStr = toDateStr(gridEnd);
   const defaultAddDate = toDateStr(monthStart);
+
+  // Side-by-side compare month (?compare=YYYY-MM); invalid values are ignored.
+  // Its fetch starts now, alongside the main one, and only exists when asked for.
+  const compare = parseCompareParam(searchParams.compare);
+  const comparePromise = compare ? loadCompareMonth(compare.year, compare.month) : null;
 
   // One wave of parallel queries (events arrive with their checklist roll-ups).
   // The notes panels and the overdue pill read their own data inside <Suspense>
@@ -58,7 +66,8 @@ export default async function Home({ searchParams }: HomeProps) {
 
   return (
     <main className="max-w-[1600px] mx-auto px-4 py-4 sm:px-6 sm:py-5 print:max-w-none print:p-0">
-      <div className={`grid grid-cols-1 ${isEditor ? "lg:grid-cols-[232px_minmax(0,1fr)_232px]" : ""} gap-4 lg:gap-6 items-start print:block`}>
+      {/* While comparing, the calendars need the full width, so the notes panels drop below them. */}
+      <div className={`grid grid-cols-1 ${isEditor && !compare ? "lg:grid-cols-[232px_minmax(0,1fr)_232px]" : ""} gap-4 lg:gap-6 items-start print:block`}>
         {isEditor && (
         <div className="order-2 lg:order-1 print:hidden">
           <Suspense fallback={<NotesPanelFallback />}>
@@ -77,6 +86,17 @@ export default async function Home({ searchParams }: HomeProps) {
             levels={levels}
             defaultAddDate={defaultAddDate}
             checklistProgress={checklistProgress}
+            compareKey={compare?.key ?? null}
+            compare={
+              compare && comparePromise ? (
+                <>
+                  <CompareHeader mainYear={year} mainMonth={month} year={compare.year} month={compare.month} />
+                  <Suspense key={compare.key} fallback={<CompareFallback />}>
+                    <CompareBody data={comparePromise} />
+                  </Suspense>
+                </>
+              ) : null
+            }
             attention={
               <Suspense fallback={null}>
                 <AttentionPillSlot />

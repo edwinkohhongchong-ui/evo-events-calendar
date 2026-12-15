@@ -16,7 +16,7 @@ import { monthKey, printHref } from "@/lib/printMonths";
 import { storedPaperQuery } from "@/lib/paper";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { addMenuMoveIndex, PHONE_QUERY } from "@/lib/addMenu";
-import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, PrinterIcon, SearchIcon, TagPlusIcon, XIcon } from "./icons";
+import { CalendarIcon, ColumnsIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, PrinterIcon, SearchIcon, TagPlusIcon, XIcon } from "./icons";
 
 // A plain left-click goes through the board's transition (so it can show a
 // pending state); modified clicks (new tab / window) are left to the browser.
@@ -151,11 +151,14 @@ interface CalendarHeaderProps {
   attention?: ReactNode;
   // Month navigation goes through the board so it can show a pending state.
   onNavigate: (href: string) => void;
+  // Side-by-side compare: the button toggles it. Not offered on phones.
+  compareOpen: boolean;
+  onToggleCompare: () => void;
 }
 
 type LevelModalState = { type: "closed" } | { type: "add" } | { type: "edit"; level: LevelRow };
 
-export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSeasonClick, attention, onNavigate }: CalendarHeaderProps) {
+export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSeasonClick, attention, onNavigate, compareOpen, onToggleCompare }: CalendarHeaderProps) {
   const router = useRouter();
   const isEditor = useIsEditor();
   const prev = subMonths(monthStart, 1);
@@ -329,6 +332,17 @@ export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSe
           ) : (
             <IconButton label="Search events (/)" icon={<SearchIcon />} onClick={openSearch} data-tour="search-button" />
           )}
+          <Button
+            variant={compareOpen ? "secondary" : "ghost"}
+            size="sm"
+            icon={<ColumnsIcon />}
+            className="hidden sm:inline-flex"
+            aria-pressed={compareOpen}
+            title={compareOpen ? "Close compare" : "Compare with another month"}
+            onClick={onToggleCompare}
+          >
+            <span className="hidden xl:inline">Compare</span>
+          </Button>
           {/* Printable month overview (print CSS in globals.css). Opens the same
               print preview as Print Calendar. Hidden on phones to keep the bar one row; shown for Editors and Viewers alike. */}
           <span className="hidden sm:inline-flex">

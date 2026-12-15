@@ -7,10 +7,26 @@ import { useEscapeKey } from "@/lib/useEscapeKey";
 import { gridMoveIndex, isMonthSelectable, isYearInRange, monthHref, MONTH_SHORT, stepPickerYear } from "@/lib/monthPicker";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
+function Heading({ compact, children }: { compact: boolean; children: React.ReactNode }) {
+  return compact ? <>{children}</> : <h1>{children}</h1>;
+}
+
 // The month title doubles as a button that opens a year + month grid, so a
 // leader can jump straight to any month. Navigation reuses the same
 // `/?year=&month=` URLs as the prev/next arrows.
-export default function MonthPicker({ monthStart, onNavigate }: { monthStart: Date; onNavigate: (href: string) => void }) {
+// `buildHref` / `compact` let the compare pane reuse it for its own month: its
+// own URL shape, and a small non-heading button instead of the page title.
+export default function MonthPicker({
+  monthStart,
+  onNavigate,
+  buildHref = monthHref,
+  compact = false,
+}: {
+  monthStart: Date;
+  onNavigate: (href: string) => void;
+  buildHref?: (year: number, month: number) => string;
+  compact?: boolean;
+}) {
   const year = monthStart.getFullYear();
   const month = monthStart.getMonth() + 1;
   const [open, setOpen] = useState(false);
@@ -56,7 +72,7 @@ export default function MonthPicker({ monthStart, onNavigate }: { monthStart: Da
   function pick(m: number) {
     if (!isMonthSelectable(pickerYear, m)) return;
     close();
-    if (pickerYear !== year || m !== month) onNavigate(monthHref(pickerYear, m));
+    if (pickerYear !== year || m !== month) onNavigate(buildHref(pickerYear, m));
   }
 
   function onGridKeyDown(e: React.KeyboardEvent, index: number) {
@@ -74,23 +90,28 @@ export default function MonthPicker({ monthStart, onNavigate }: { monthStart: Da
 
   return (
     <div ref={wrapRef} className="relative">
-      <h1>
+      <Heading compact={compact}>
       <button
         ref={buttonRef}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        title="Jump to a month"
+        title={compact ? "Choose the month to compare" : "Jump to a month"}
         onClick={toggle}
         // Fixed width sized for the longest title ("September 2027") so the
         // arrows and Today never shift as the month name changes. Print has no
         // arrows, so it shrinks back to content there.
-        className="block print:mx-0 print:min-w-0 print:p-0 -mx-1.5 min-w-[9.75rem] sm:min-w-[14.5rem] rounded-ctl px-1.5 text-left text-title sm:text-display tabular-nums text-navy transition-colors duration-fast ease-apple hover:bg-fill aria-expanded:bg-fill [@media(pointer:coarse)]:min-h-[44px]"
+        className={[
+          "block rounded-ctl px-1.5 text-left tabular-nums text-navy transition-colors duration-fast ease-apple hover:bg-fill aria-expanded:bg-fill [@media(pointer:coarse)]:min-h-[44px]",
+          compact
+            ? "min-w-[9.5rem] text-ui font-semibold"
+            : "print:mx-0 print:min-w-0 print:p-0 -mx-1.5 min-w-[9.75rem] sm:min-w-[14.5rem] text-title sm:text-display",
+        ].join(" ")}
       >
         {format(monthStart, "MMMM yyyy")}
       </button>
-      </h1>
+      </Heading>
       {open && (
         <div
           id={panelId}
