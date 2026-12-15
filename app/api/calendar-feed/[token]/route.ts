@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
 
 // Live "subscribe" feeds for Apple/Google Calendar to auto-refresh from,
 // as opposed to the one-time authenticated download at /api/export/ics.
-// A calendar app can't hold the passcode cookie, so this route is excluded
-// from middleware auth entirely (see middleware.ts matcher) and instead
+// A calendar app can't hold the passcode cookie, so this route skips the
+// session check in middleware.ts (it is listed in PUBLIC_PREFIXES) and instead
 // gates access on a long random token baked into the URL path itself —
 // e.g. https://<domain>/api/calendar-feed/<64-char-hex-token>.ics
 //

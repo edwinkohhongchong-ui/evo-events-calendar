@@ -90,11 +90,11 @@ export default function HelpTip({ topic, children, text, className = "" }: HelpT
   }, [open, close]);
 
   const base =
-    "print-hide shrink-0 align-middle text-ink-3 transition-colors duration-fast ease-apple hover:text-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+    "print-hide shrink-0 align-middle text-ink-2 transition-colors duration-fast ease-apple hover:text-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
   const triggerClass = text
     ? `${base} cursor-help underline decoration-dotted decoration-ink-3 underline-offset-4 ${className}`
-    : // 20px glyph; on touch the ::before grows the hit area to 44px without moving neighbours.
-      `${base} relative inline-flex h-5 w-5 items-center justify-center rounded-full border border-line-strong bg-surface text-[13px] font-semibold leading-none coarse:before:absolute coarse:before:-inset-3 ${className}`;
+    : // 24px glyph; on touch the ::before grows the hit area to 44px without moving neighbours.
+      `${base} relative inline-flex h-6 w-6 items-center justify-center rounded-full border border-line-strong bg-surface text-[13px] font-semibold leading-none coarse:before:absolute coarse:before:-inset-3 ${className}`;
 
   return (
     <>

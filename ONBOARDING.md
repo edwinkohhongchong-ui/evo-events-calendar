@@ -13,7 +13,7 @@ not public-facing.
   (hosting/deploy), Tailwind CSS, `@dnd-kit/core` for drag-and-drop.
 
 ## Secrets and environment variables
-The app has two logins, **Editor** (full access) and **Viewer** (look, tick checklist items on events, and use Export to download or print — templates and everything else are Editor-only). Their passcodes live in the
+The app has two logins, **Editor** (full access) and **Viewer** (look, tick checklist items on events, and use Export to download or print — templates and everything else are Editor-only; Viewers cannot see General Notes or Month Notes at all). Their passcodes live in the
 `EVO_PASSCODE_EDITOR` and `EVO_PASSCODE_VIEWER` environment variables (the old
 single `EVO_PASSCODE` is no longer read). Values marked "Sensitive" in Vercel
 can never be viewed again, so keep every real value in a password manager.
@@ -152,8 +152,29 @@ In rough chronological order:
 Since then: per-event checklists with an "overdue" pill, event search, hover
 preview cards, Duplicate event, a phone agenda layout, Seasons "Update Calendar"
 / "Start a New Year", and the first-run tour (`lib/tourSteps.ts`). The
-changelog is the full record. The app is currently at **CHANGELOG.md v2.23** —
-check that file's top entry for the exact current version and what's in it.
+changelog is the full record. For the exact current
+version and what's in it, see the top entry of `CHANGELOG.md`.
+
+A few features Editors should know about:
+- **Compare view.** The Compare button in the top bar opens a second, view-only
+  month (events only) beside the main one on very wide screens, or below it on
+  narrower ones. It opens on the same month last year; pick any year and month,
+  step with the arrows, or close it with the X. Not available on phones.
+- **Preacher and Gathering Type, one date at a time.** Click the title of a
+  Gathering (Editors) to edit its Preacher and Gathering Type together. On a
+  repeating Gathering this changes that one date only; it stays in the series.
+  Clearing the preacher means no preacher that day.
+- **Repeat Until is optional.** A repeating event with no end date repeats until
+  someone sets one.
+- **Deleting a repeating event** asks for a scope: This event only, This and
+  following events, or All events in the series. Dragging and editing use the
+  same wording where those options apply.
+- **Group calendars are public-ish.** The Adults, Uni, Poly and Youth Apple
+  Calendar feeds carry Churchwide and Gathering events plus that group's own, so
+  an event's title and location can be seen by anyone with that group's link.
+  Put nothing sensitive in titles or locations. A generic TG event only appears
+  in a group feed when its Pastoral focus group is ticked; the event form warns
+  when none is.
 
 ### Import schedules from Word or Excel (Editor only)
 

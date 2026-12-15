@@ -71,6 +71,12 @@ export const TOUR_STEPS: TourStep[] = [
     targetSelector: '[data-tour="calendar-grid"]',
   },
   {
+    title: "Compare two months",
+    body: "Click Compare in the top bar to open a second month, view only, beside or below the main one. It starts on the same month last year; use its month name to jump to any month and year. It shows events only. Not available on a phone.",
+    route: "/",
+    targetSelector: '[data-tour="compare-button"]',
+  },
+  {
     title: "Using a phone",
     body: "On a phone the month shows as a simple list of days with their events. Swipe left or right to change month, or use the arrows. Tap an event to open it.",
     route: "/",

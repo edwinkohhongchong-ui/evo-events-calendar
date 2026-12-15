@@ -60,7 +60,7 @@ export default function RecurringScopeDialog({
           type="button"
           onClick={onChooseB}
           disabled={busy}
-          className={`${optionCls} ${optionBDanger ? "border-danger/40" : "border-line-strong"}`}
+          className={`${optionCls} ${optionBDanger ? "mt-2 border-danger/40" : "border-line-strong"}`}
         >
           <div className={["text-ui font-medium", optionBDanger ? "text-danger" : "text-ink"].join(" ")}>
             {optionBLabel}

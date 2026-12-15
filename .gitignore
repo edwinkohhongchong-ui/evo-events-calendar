@@ -36,6 +36,8 @@ yarn-error.log*
 next-env.d.ts
 .claude/settings.local.json
 .claude/agents/
+.codex/
+AGENTS.md
 
 # Google Drive sync temp folders
 .tmp.driveupload/

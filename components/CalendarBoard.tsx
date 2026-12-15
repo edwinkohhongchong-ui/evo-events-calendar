@@ -126,14 +126,23 @@ export default function CalendarBoard({
   const [notice, setNotice] = useState<string | null>(null);
   // Bounced here from an Editor-only page by middleware: say so once, then tidy the URL.
   const searchParams = useSearchParams();
-  const toggleCompare = useCallback(
-    () =>
-      router.push(
-        compareHref(searchParams.toString(), compareKey ? null : defaultCompareKey(monthStart.getFullYear(), monthStart.getMonth() + 1)),
-        { scroll: false }
-      ),
-    [router, searchParams, compareKey, monthStart]
-  );
+  const toggleCompare = useCallback(() => {
+    router.push(
+      compareHref(searchParams.toString(), compareKey ? null : defaultCompareKey(monthStart.getFullYear(), monthStart.getMonth() + 1)),
+      { scroll: false }
+    );
+    // Opening with the stacked layout (below 2xl) puts the pane under the whole grid, off screen; bring it into view.
+    if (!compareKey && !window.matchMedia("(min-width: 1536px)").matches) setScrollToCompare(true);
+  }, [router, searchParams, compareKey, monthStart]);
+  const [scrollToCompare, setScrollToCompare] = useState(false);
+  useEffect(() => {
+    if (!scrollToCompare || !compareKey) return;
+    const pane = document.querySelector<HTMLElement>("[data-compare-pane]");
+    if (!pane) return;
+    setScrollToCompare(false);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    pane.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [scrollToCompare, compareKey]);
   const editorsOnlyHint = searchParams.get("notice") === "editors-only";
   useEffect(() => {
     if (!editorsOnlyHint) return;
@@ -520,7 +529,7 @@ export default function CalendarBoard({
           </PrintFit>
         </div>
         {/* Read-only compare month: beside the main grid on very wide screens (2xl, 1536px+, where the notes columns still leave room), stacked below it otherwise, hidden on phones (the phone calendar is an agenda list). */}
-        {compareKey && <div data-compare-pane className="print-hide hidden min-w-0 sm:block">{compare}</div>}
+        {compareKey && <div data-compare-pane className="print-hide hidden min-w-0 scroll-mt-28 sm:block">{compare}</div>}
         </div>
         <p className="print-footer hidden print-show">Printed {formatDateDisplay(todayStr())}</p>
         <DragOverlay>{activeOcc && <EventCardContent occurrence={activeOcc} lifted />}</DragOverlay>

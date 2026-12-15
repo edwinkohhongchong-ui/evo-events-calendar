@@ -27,6 +27,7 @@ export default function CompareHeader({ mainYear, mainMonth, year, month }: { ma
   return (
     <div className={["mb-2 flex flex-wrap items-center gap-x-1 gap-y-1", pending ? "opacity-60" : ""].join(" ")} aria-busy={pending}>
       <span className="mr-1 rounded-pill bg-gold-50 px-2 py-0.5 text-micro font-semibold text-navy">Compare</span>
+      <span className="mr-1 text-body text-ink-2">View only · events only</span>
       <IconButton label="Previous month" icon={<ChevronLeftIcon />} disabled={!prevKey} onClick={() => prevKey && go(prevKey)} />
       <MonthPicker
         compact

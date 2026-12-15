@@ -3,7 +3,7 @@
 import { addDays, subDays } from "date-fns";
 import { supabase } from "./supabase";
 import { computeEndTime, timeStrToMinutes } from "./timeMath";
-import { parseDateStr, toDateStr } from "./dates";
+import { isValidDateStr, parseDateStr, toDateStr } from "./dates";
 import { computeSpanDays } from "./eventSpan";
 import { EventRow, EventType, GatheringType, Level, Recurring } from "./types";
 import { AffectedRow } from "./undo/types";
@@ -17,7 +17,7 @@ import { pickEventColumns, pickSeriesShiftColumns } from "./pickColumns";
 import { planSeriesShift } from "./seriesShift";
 import { planTruncateFollowing } from "./seriesTruncate";
 import { MAJOR_MIGRATION_HINT, isMissingMajorColumn, withMajor } from "./majorEvent";
-import { PREACHER_MIGRATION_HINT, hasGatheringOverride, isGatheringType, planGatheringOverride } from "./preacherOverride";
+import { PREACHER_MIGRATION_HINT, hasGatheringOverride, isGatheringType, isSeriesOccurrenceDate, planGatheringOverride } from "./preacherOverride";
 import { OWNER_MIGRATION_HINT, isMissingOwnerColumn, withOwner } from "./owner";
 
 // Optimistic-lock helpers shared by the event writes below. Every
@@ -948,7 +948,7 @@ async function setOccurrenceGatheringImpl(
 ): Promise<AffectedRow[]> {
   await requireRole("editor");
   const failMessage = "Something went wrong saving the preacher. Please try again.";
-  if (event.recurring === "None") throw new Error("This event doesn't repeat. Edit the event instead.");
+  if (!isValidDateStr(originalDate)) throw new Error("That date isn't valid.");
   if (preacher != null && typeof preacher !== "string") throw new Error("Preacher must be a name.");
   if ((preacher ?? "").length > 120) throw new Error("Preacher must be 120 characters or fewer.");
   if (gatheringType != null && !isGatheringType(gatheringType)) throw new Error("Choose a valid Gathering Type.");
@@ -956,6 +956,20 @@ async function setOccurrenceGatheringImpl(
   // Plan against the stored series row, never the client's copy.
   const series = (await fetchRow("events", event.id)) as EventRow | null;
   if (!series) throw new Error("Event not found.");
+  if (series.recurring === "None") throw new Error("This event doesn't repeat. Edit the event instead.");
+  if (series.event_type !== "Gathering") throw new Error("Only a Gathering has a preacher.");
+  const { data: exceptionRows, error: exceptionFetchError } = await supabase
+    .from("event_exceptions")
+    .select("original_date")
+    .eq("event_id", event.id);
+  if (exceptionFetchError) {
+    console.error(exceptionFetchError);
+    throw new Error(failMessage);
+  }
+  const exceptionDates = new Set<string>((exceptionRows ?? []).map((r: { original_date: string }) => r.original_date));
+  if (!isSeriesOccurrenceDate(series, originalDate, exceptionDates)) {
+    throw new Error("That date isn't part of this repeating event.");
+  }
   const { data: existing, error: fetchError } = await supabase
     .from("event_overrides")
     .select("*")
@@ -969,7 +983,7 @@ async function setOccurrenceGatheringImpl(
 
   const plan = planGatheringOverride(existing, series, { preacher, type: gatheringType });
   const log = () =>
-    logActivity({ action: "edited", entity: "event", entityId: event.id, label: event.name, itemDate: originalDate });
+    logActivity({ action: "edited", entity: "event", entityId: event.id, label: series.name, itemDate: originalDate });
   const fail = (error: { code?: string; message?: string }): never => {
     console.error(error);
     if (/preacher_name|gathering_type/i.test(error.message ?? "") || error.code === "42703" || error.code === "PGRST204") {

@@ -8,6 +8,17 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.181 — 2026-12-15
+
+- Compare now scrolls into view when it opens below the main month, the button says "Compare" from 1024px wide, and the Compare pane is labelled "View only · events only". The tour has a Compare step.
+- Setting one date's preacher is checked on the server: it must be a real date of a repeating Gathering, and the activity log uses the stored name.
+- Gathering quick editor: Escape closes only the editor, a Gathering with no type set keeps it unset on a preacher-only edit, the hint says exactly what will be saved, a pencil marks the title as editable, repeating dates read "Save for 11 Oct", and the footer Edit button is disabled while editing so there is one main button.
+- Clearer wording: the delete choice names the series, the "no end date" hint says how often it repeats, and edit, delete and drag all use "This event only / This and following events / All events in the series". The red option sits slightly apart.
+- Saving a generic TG event with no group ticked now warns that it will not appear in any group calendar (with Save anyway), and the event form notes that titles and locations may show on group calendars.
+- Holiday badges show the name and "public holiday" or "off in lieu" on hover and to screen readers, and wrap to two lines in Compare; the passcode box uses 16px text so iPhones do not zoom; the overdue pill is no longer built twice; Help "?" buttons are slightly larger and darker.
+- The month name now has a small down arrow so it reads as a dropdown, and the picker closes when you tab away.
+- Docs refreshed: ONBOARDING covers Compare, the click-the-title quick edit, optional Repeat Until, delete scopes and public group-calendar titles; CLAUDE.md notes migration 033; .codex/ and AGENTS.md are git-ignored.
+
 ## v2.173 — 2026-12-15
 
 - General Notes and Month Notes now stay in their usual left and right columns while Compare is open. The two months sit side by side on very wide screens (1536px and up) and stack one above the other on narrower ones, so each calendar stays readable.

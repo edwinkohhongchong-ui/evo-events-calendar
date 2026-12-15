@@ -19,7 +19,9 @@ items, day_notes, note_comments, season_source_dates, activity_log,
 reminder_templates, telegram_digests ...): `MIGRATIONS_APPLIED.md` lists every
 migration and `npm run check:schema` checks the live database.
 - `events` — one row per event. Has: name, date, time, level, recurring pattern
-  (none/weekly/monthly/yearly), repeat_until, notes.
+  (none/weekly/monthly/yearly), repeat_until (optional; empty = repeats until
+  stopped), notes. `event_overrides` also carries per-date `preacher_name` and
+  `gathering_type` (migration 033).
 - `holidays` — date, name, type (National / International / Church Observance / School Schedule).
 - `seasons` — name, category, start_date, end_date (RF, LBF, Growth Cycles, school terms/holidays, exam periods).
 - `checklist` — category, item, status (Not Started/In Progress/Done), target_month, notes.

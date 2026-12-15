@@ -114,7 +114,7 @@ function CompareDay({ day, isCurrentMonth, isToday, dayData }: { day: Date; isCu
           {day.getDate()}
         </span>
         {dayData?.holidays.map((holiday) => (
-          <HolidayBadge key={holiday.id} holiday={holiday} muted={!isCurrentMonth} />
+          <HolidayBadge key={holiday.id} holiday={holiday} muted={!isCurrentMonth} wrap />
         ))}
       </div>
       {occurrences.length > 0 && (

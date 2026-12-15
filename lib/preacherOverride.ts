@@ -9,6 +9,8 @@
 //   "Bob" -> this date's preacher
 import type { EventRow, GatheringType } from "./types";
 import { GATHERING_TYPES } from "./constants";
+import { parseDateStr } from "./dates";
+import { expandEvent } from "./recurrence";
 
 export const PREACHER_MIGRATION_HINT =
   "Per-date preachers aren't switched on yet. Please tell Edwin to run migration 033.";
@@ -55,6 +57,16 @@ export function withOccurrenceGathering(event: EventRow, override: GatheringOver
     gathering_type: type,
     name: wasAuto && type != null ? autoGatheringName(type, preacher) : event.name,
   };
+}
+
+// Server-side guard for setOccurrenceGathering: the date must be one the
+// stored series really generates and not one already pulled out of it by an
+// "only this event" edit/delete. Date-only expansion, so a span override
+// doesn't matter.
+export function isSeriesOccurrenceDate(series: EventRow, date: string, exceptionDates: Set<string>): boolean {
+  if (exceptionDates.has(date)) return false;
+  const d = parseDateStr(date);
+  return expandEvent(series, d, d, exceptionDates).some((o) => o.originalDate === date);
 }
 
 export function isGatheringType(v: unknown): v is GatheringType {

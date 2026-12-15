@@ -3,7 +3,7 @@ import { applyOverrides } from "../overrides";
 import { expandEvents } from "../recurrence";
 import { parseDateStr } from "../dates";
 import { buildIcsCalendar } from "../icsExport";
-import { autoGatheringName, effectivePreacher, planGatheringOverride, withOccurrenceGathering } from "../preacherOverride";
+import { autoGatheringName, effectivePreacher, isSeriesOccurrenceDate, planGatheringOverride, withOccurrenceGathering } from "../preacherOverride";
 import { OverrideRow } from "../types";
 import { makeEvent } from "./fixtures";
 
@@ -125,5 +125,24 @@ describe("ICS export", () => {
     const ics = buildIcsCalendar([series], [ov({ preacher_name: "Bob" })], []);
     expect(ics).toContain("SUMMARY:Gathering with Bob");
     expect(ics).toContain("SUMMARY:Gathering with Alice");
+  });
+});
+
+describe("isSeriesOccurrenceDate", () => {
+  it("accepts a real weekly occurrence", () => {
+    expect(isSeriesOccurrenceDate(series, "2026-10-11", new Set())).toBe(true);
+    expect(isSeriesOccurrenceDate(series, "2026-10-04", new Set())).toBe(true);
+  });
+  it("rejects a date off the weekly pattern or before the start", () => {
+    expect(isSeriesOccurrenceDate(series, "2026-10-12", new Set())).toBe(false);
+    expect(isSeriesOccurrenceDate(series, "2026-09-27", new Set())).toBe(false);
+  });
+  it("rejects a date pulled out by an exception", () => {
+    expect(isSeriesOccurrenceDate(series, "2026-10-11", new Set(["2026-10-11"]))).toBe(false);
+  });
+  it("rejects a date after repeat_until", () => {
+    const ended = makeEvent({ ...series, repeat_until: "2026-10-18" });
+    expect(isSeriesOccurrenceDate(ended, "2026-10-18", new Set())).toBe(true);
+    expect(isSeriesOccurrenceDate(ended, "2026-10-25", new Set())).toBe(false);
   });
 });

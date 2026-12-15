@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format, addMonths, subMonths } from "date-fns";
@@ -158,9 +158,18 @@ interface CalendarHeaderProps {
 
 type LevelModalState = { type: "closed" } | { type: "add" } | { type: "edit"; level: LevelRow };
 
+const SM_QUERY = "(min-width: 640px)";
+function subscribeSm(cb: () => void) {
+  const mql = window.matchMedia(SM_QUERY);
+  mql.addEventListener("change", cb);
+  return () => mql.removeEventListener("change", cb);
+}
+
 export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSeasonClick, attention, onNavigate, compareOpen, onToggleCompare }: CalendarHeaderProps) {
   const router = useRouter();
   const isEditor = useIsEditor();
+  // The overdue pill is one element: in the bar from sm up, under the legend on phones. The server render assumes wide.
+  const attentionInBar = useSyncExternalStore(subscribeSm, () => window.matchMedia(SM_QUERY).matches, () => true);
   const prev = subMonths(monthStart, 1);
   const next = addMonths(monthStart, 1);
   const [levelModal, setLevelModal] = useState<LevelModalState>({ type: "closed" });
@@ -293,7 +302,8 @@ export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSe
             Today
           </Link>
         </div>
-        <div className="hidden sm:block sm:empty:hidden print:hidden">{attention}</div>
+        {/* Mounted once: in the bar from sm up, below the bar on phones (see attentionInBar). */}
+        {attentionInBar && <div className="sm:empty:hidden print:hidden">{attention}</div>}
         <div className="ml-auto flex items-center gap-2 print:hidden">
           {showSearch ? (
             <div className="absolute inset-0 z-10 flex items-center gap-2 bg-canvas px-2 sm:static sm:inset-auto sm:bg-transparent sm:px-0">
@@ -337,11 +347,13 @@ export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSe
             size="sm"
             icon={<ColumnsIcon />}
             className="hidden sm:inline-flex"
+            aria-label="Compare months"
             aria-pressed={compareOpen}
             title={compareOpen ? "Close compare" : "Compare with another month"}
             onClick={onToggleCompare}
+            data-tour="compare-button"
           >
-            <span className="hidden xl:inline">Compare</span>
+            <span className="hidden lg:inline">Compare</span>
           </Button>
           {/* Printable month overview (print CSS in globals.css). Opens the same
               print preview as Print Calendar. Hidden on phones to keep the bar one row; shown for Editors and Viewers alike. */}
@@ -377,14 +389,13 @@ export default function CalendarHeader({ monthStart, levels, onAddClick, onAddSe
         </div>
       </div>
 
-      <div className="mb-1 mt-2 empty:hidden sm:hidden print:hidden">{attention}</div>
-
       <div className="print-legend mb-3 mt-2">
         <LevelChips
           levels={levels}
           onEdit={isEditor ? (level) => setLevelModal({ type: "edit", level }) : undefined}
         />
       </div>
+      {!attentionInBar && <div className="-mt-1 mb-3 empty:hidden print:hidden">{attention}</div>}
 
       {levelModal.type !== "closed" && (
         <LevelModal

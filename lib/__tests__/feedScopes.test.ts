@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FEED_IDS, feedIcsOptions, feedIncludesCategory, feedIncludesEvent, type FeedId } from "../feedScopes";
+import { FEED_IDS, feedIcsOptions, feedIncludesCategory, feedIncludesEvent, isTgWithoutGroup, reachesGroupCalendars, type FeedId } from "../feedScopes";
 import { buildIcsCalendar } from "../icsExport";
 import { makeEvent } from "./fixtures";
 
@@ -60,5 +60,28 @@ describe("feed ICS output", () => {
     expect(new Set(FEED_IDS.map((f) => feedIcsOptions(f).calName)).size).toBe(5);
     expect(new Set(FEED_IDS.map((f) => feedIcsOptions(f).relCalId)).size).toBe(5);
     expect(TG.every((f) => feedIcsOptions(f).publicView)).toBe(true);
+  });
+});
+
+describe("isTgWithoutGroup / reachesGroupCalendars", () => {
+  const e = (level: string, o: Record<string, boolean> = {}) => makeEvent({ event_date: "2026-10-04", level, ...o });
+  it("flags a generic TG event with no group ticked", () => {
+    expect(isTgWithoutGroup(e("TG"))).toBe(true);
+    expect(isTgWithoutGroup(e(" tg "))).toBe(true);
+    expect(reachesGroupCalendars(e("TG"))).toBe(false);
+  });
+  it("does not flag once any group is ticked", () => {
+    expect(isTgWithoutGroup(e("TG", { pastoral_poly: true }))).toBe(false);
+    expect(reachesGroupCalendars(e("TG", { pastoral_poly: true }))).toBe(true);
+  });
+  it("only the generic TG category is flagged", () => {
+    expect(isTgWithoutGroup(e("Youth"))).toBe(false);
+    expect(isTgWithoutGroup(e("Churchwide"))).toBe(false);
+  });
+  it("shared and group categories reach the group calendars; others do not", () => {
+    expect(reachesGroupCalendars(e("Churchwide"))).toBe(true);
+    expect(reachesGroupCalendars(e("Gathering"))).toBe(true);
+    expect(reachesGroupCalendars(e("Youth"))).toBe(true);
+    expect(reachesGroupCalendars(e("Staff Retreat"))).toBe(false);
   });
 });

@@ -59,6 +59,24 @@ export function feedIncludesEvent(
   return feed !== "all" && normaliseCategory(event.level) === GENERIC_TG && event[PASTORAL_FLAG[feed]] === true;
 }
 
+type FeedProbe = Pick<EventRow, "level" | "pastoral_adults" | "pastoral_uni" | "pastoral_poly" | "pastoral_youth">;
+
+/** A generic "TG" event with no group ticked appears in none of the group feeds (only the internal "all" one). */
+export function isTgWithoutGroup(event: FeedProbe): boolean {
+  return (
+    normaliseCategory(event.level) === GENERIC_TG &&
+    !event.pastoral_adults &&
+    !event.pastoral_uni &&
+    !event.pastoral_poly &&
+    !event.pastoral_youth
+  );
+}
+
+/** Whether at least one group (TG) calendar carries the event, so its title and location can be seen outside the team. */
+export function reachesGroupCalendars(event: FeedProbe): boolean {
+  return (["adults", "uni", "poly", "youth"] as const).some((f) => feedIncludesEvent(f, event));
+}
+
 /** The TG feeds are shared with outsiders; "all" is internal. */
 export function feedIcsOptions(feed: FeedId): IcsOptions {
   const { calName } = FEEDS[feed];

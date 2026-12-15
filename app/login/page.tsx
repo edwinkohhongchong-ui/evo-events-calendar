@@ -80,7 +80,7 @@ export default function LoginPage() {
             type="password"
             value={passcode}
             onChange={(e) => setPasscode(e.target.value)}
-            className="min-h-[44px] w-full rounded-ctl border border-line-strong bg-white px-3.5 text-ui text-ink placeholder:text-ink-3"
+            className="min-h-[44px] w-full rounded-ctl border border-line-strong bg-white px-3.5 text-[16px] text-ink placeholder:text-ink-3"
             placeholder="Passcode"
             aria-label="Passcode"
             aria-invalid={error ? true : undefined}

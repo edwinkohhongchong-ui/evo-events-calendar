@@ -15,11 +15,13 @@ import {
   EventFormValues,
 } from "@/lib/actions";
 import { autoGatheringName } from "@/lib/preacherOverride";
+import { isTgWithoutGroup, reachesGroupCalendars } from "@/lib/feedScopes";
 import { unwrap } from "@/lib/actionResult";
 import { isEventConflict } from "@/lib/eventConflict";
 import { DeleteRequest, deleteScopeOccurrence } from "@/lib/eventDelete";
 import { computeDuration, computeEndTime, endsNextDay } from "@/lib/timeMath";
-import { formatDateDisplay, formatEventTimeRange } from "@/lib/dates";
+import { format } from "date-fns";
+import { formatDateDisplay, formatEventTimeRange, parseDateStr } from "@/lib/dates";
 import { PastoralFocus, applyTitlePrefix, stripTitlePrefix } from "@/lib/pastoralFocus";
 import { GATHERING_TYPES } from "@/lib/constants";
 import { eventTypeButtonNames } from "@/lib/quickAdd";
@@ -35,7 +37,7 @@ import AutoGrowTextarea from "./ui/AutoGrowTextarea";
 import DetailsText from "./ui/DetailsText";
 import Button from "./ui/Button";
 import Pill from "./ui/Pill";
-import { CheckSquareIcon, ChevronIcon, MapPinIcon, RepeatIcon, StickyNoteIcon, ClockIcon } from "./icons";
+import { CheckSquareIcon, ChevronIcon, MapPinIcon, PencilIcon, RepeatIcon, StickyNoteIcon, ClockIcon } from "./icons";
 import { useLevelColor } from "@/lib/levelColorContext";
 import { dotStyle } from "@/lib/colorStyle";
 import RecurringScopeDialog from "./RecurringScopeDialog";
@@ -206,8 +208,12 @@ function EventModalInner({
   const [series, setSeries] = useState(event?.series ?? "");
   const [preacherName, setPreacherName] = useState(event?.preacher_name ?? "");
   const [preacherDraft, setPreacherDraft] = useState(event?.preacher_name ?? "");
-  const [typeDraft, setTypeDraft] = useState<GatheringType>(event?.gathering_type ?? GATHERING_TYPES[0]);
+  // null = a legacy Gathering with no type yet; only sent when the user picks one.
+  const [typeDraft, setTypeDraft] = useState<GatheringType | null>(event?.gathering_type ?? null);
   const [gatherEditing, setGatherEditing] = useState(false);
+  // Generic TG event with no group ticked: warn once before saving (Save anyway skips it).
+  const [tgWarn, setTgWarn] = useState(false);
+  const tgSkipRef = useRef(false);
   const [preacherSaving, setPreacherSaving] = useState(false);
   const [sermonTitle, setSermonTitle] = useState(event?.sermon_title ?? "");
   const [theme, setTheme] = useState(event?.theme ?? "");
@@ -278,7 +284,7 @@ function EventModalInner({
   const [step, setStep] = useState<Step>(mode === "edit" ? "view" : "form");
   const [pendingValues, setPendingValues] = useState<EventFormValues | null>(null);
 
-  // Escape backs out of the inline delete confirm first; only then closes the modal.
+  // Escape backs out of the quick editor, then the inline delete confirm, before closing the modal.
   // Duplicate opens with the Date focused: the one thing the user must change.
   const dateRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -286,7 +292,7 @@ function EventModalInner({
   }, [isDuplicate]);
   const sameDateAsOriginal = isDuplicate && !!event && eventDate === event.event_date;
 
-  useEscapeKey(() => (confirmDelete ? setConfirmDelete(false) : onClose()));
+  useEscapeKey(() => (gatherEditing && step === "view" ? setGatherEditing(false) : confirmDelete ? setConfirmDelete(false) : onClose()));
 
   useEffect(() => {
     if (mode !== "add" || !isEditor) return;
@@ -388,7 +394,7 @@ function EventModalInner({
   }
 
   // The form's current state as saveable values (shared by Save and the inline preacher edit).
-  function buildValues(nameValue: string, preacher: string, type: GatheringType = gatheringType): EventFormValues {
+  function buildValues(nameValue: string, preacher: string, type: GatheringType | null = gatheringType): EventFormValues {
     const baseName = nameValue.trim();
     return {
       name: eventType === "Event" ? applyTitlePrefix(baseName, pastoralFocus) : baseName,
@@ -426,9 +432,13 @@ function EventModalInner({
   const canQuickEditGathering =
     isEditor && mode === "edit" && eventType === "Gathering" && !!event && (!isRecurringSeries || !!occurrence);
 
+  // The stored name is the auto-built "<type> with <preacher>" one (so saving renames it).
+  const gatherNameIsAuto = !!event?.gathering_type && name === autoGatheringName(event.gathering_type, preacherName);
+  const repeatDateShort = eventDate ? format(parseDateStr(eventDate), "d MMM") : "";
+
   function startGatherEdit() {
     setPreacherDraft(preacherName);
-    setTypeDraft(gatheringType);
+    setTypeDraft(event?.gathering_type ?? null);
     setFormError(null);
     setGatherEditing(true);
   }
@@ -436,7 +446,7 @@ function EventModalInner({
   async function saveGatheringInline() {
     if (!event || !canQuickEditGathering || preacherSaving) return;
     const next = preacherDraft.trim();
-    if (next === preacherName.trim() && typeDraft === gatheringType) {
+    if (next === preacherName.trim() && typeDraft === (event.gathering_type ?? null)) {
       setGatherEditing(false);
       return;
     }
@@ -447,8 +457,7 @@ function EventModalInner({
         const affected = unwrap(await setOccurrenceGathering(event, occurrence.originalDate, next, typeDraft));
         record(`Set preacher on "${name}" (${occurrence.originalDate})`, affected);
       } else {
-        const wasAuto = name === autoGatheringName(gatheringType, preacherName);
-        const values = buildValues(wasAuto ? autoGatheringName(typeDraft, next) : name, next, typeDraft);
+        const values = buildValues(gatherNameIsAuto ? autoGatheringName(typeDraft ?? gatheringType, next) : name, next, typeDraft);
         const affected = unwrap(await updateEvent(event.id, values, lockToken));
         record(`Edit "${values.name}"`, affected);
       }
@@ -484,6 +493,13 @@ function EventModalInner({
     }
 
     const values = buildValues(name, preacherName);
+
+    const skipTgWarning = tgSkipRef.current;
+    tgSkipRef.current = false;
+    if (!skipTgWarning && isTgWithoutGroup(values)) {
+      setTgWarn(true);
+      return;
+    }
 
     if (canChooseScope) {
       setPendingValues(values);
@@ -527,6 +543,12 @@ function EventModalInner({
       setFormError(message);
       setSaving(false);
     }
+  }
+
+  function saveDespiteTgWarning() {
+    tgSkipRef.current = true;
+    setTgWarn(false);
+    (document.getElementById("event-form") as HTMLFormElement | null)?.requestSubmit();
   }
 
   async function handleReload() {
@@ -633,7 +655,12 @@ function EventModalInner({
               Duplicate
             </Button>
           )}
-          {isEditor && <Button onClick={() => setStep("form")}>Edit</Button>}
+          {/* Disabled while the quick editor is open so Save there is the only primary action. */}
+          {isEditor && (
+            <Button onClick={() => setStep("form")} disabled={gatherEditing}>
+              Edit
+            </Button>
+          )}
         </div>
       </>
     );
@@ -675,15 +702,20 @@ function EventModalInner({
             {isMajor && <Pill variant="gold">★ Big event</Pill>}
           </div>
           {gatherEditing && canQuickEditGathering ? (
-            <div className="flex flex-col gap-2 rounded-md border border-line p-2">
+            <div className="flex flex-col gap-2 rounded-ctl bg-canvas p-3">
               <label className="flex flex-col gap-1">
                 <span className={LABEL}>Gathering type</span>
                 <select
-                  value={typeDraft}
+                  value={typeDraft ?? ""}
                   onChange={(e) => setTypeDraft(e.target.value as GatheringType)}
                   disabled={preacherSaving}
                   className={INPUT}
                 >
+                  {typeDraft === null && (
+                    <option value="" disabled>
+                      Not set
+                    </option>
+                  )}
                   {GATHERING_TYPES.map((t) => (
                     <option key={t} value={t}>
                       {t}
@@ -709,15 +741,23 @@ function EventModalInner({
                 />
               </label>
               <div className="text-ui text-ink-2">
-                Saves as &ldquo;{autoGatheringName(typeDraft, preacherDraft)}&rdquo;
-                {isRecurringSeries ? ` for ${formatDateDisplay(eventDate)} only.` : "."}
+                {gatherNameIsAuto ? (
+                  <>
+                    Saves as &ldquo;{autoGatheringName(typeDraft ?? gatheringType, preacherDraft)}&rdquo;
+                    {isRecurringSeries ? ` for ${formatDateDisplay(eventDate)} only.` : "."}
+                  </>
+                ) : isRecurringSeries ? (
+                  `Saves preacher/type only for ${formatDateDisplay(eventDate)}.`
+                ) : (
+                  "Saves preacher/type."
+                )}
               </div>
               <div className="flex justify-end gap-2">
                 <Button variant="ghost" onClick={() => setGatherEditing(false)} disabled={preacherSaving}>
                   Cancel
                 </Button>
                 <Button onClick={saveGatheringInline} loading={preacherSaving}>
-                  {preacherSaving ? "Saving…" : "Save"}
+                  {preacherSaving ? "Saving…" : isRecurringSeries ? `Save for ${repeatDateShort}` : "Save"}
                 </Button>
               </div>
             </div>
@@ -726,9 +766,10 @@ function EventModalInner({
               type="button"
               onClick={startGatherEdit}
               title="Edit gathering type and preacher"
-              className="self-start break-words text-left text-title text-ink hover:underline"
+              className="inline-flex max-w-full items-start gap-1.5 self-start rounded-ctl break-words text-left text-title text-ink hover:underline"
             >
               {name}
+              <PencilIcon className="!h-4 !w-4 mt-1.5 shrink-0 text-ink-2" />
             </button>
           ) : (
             <div className="break-words text-title text-ink">{name}</div>
@@ -822,10 +863,10 @@ function EventModalInner({
         </div>
       ) : step === "editScope" ? (
         <RecurringScopeDialog
-          title={`Apply this change to just “${name}” on ${eventDate}, or to this and all future occurrences?`}
-          optionALabel="Only this event"
+          title={`Apply this change to just “${name}” on ${eventDate}, or to this and following events?`}
+          optionALabel="This event only"
           optionADescription="The rest of the series is unaffected."
-          optionBLabel="This and all future events"
+          optionBLabel="This and following events"
           optionBDescription="Earlier dates keep their old values."
           busy={saving}
           error={formError}
@@ -835,8 +876,8 @@ function EventModalInner({
         />
       ) : step === "deleteScope" ? (
         <RecurringScopeDialog
-          title={`“${event?.name}” repeats ${event?.recurring?.toLowerCase()}. Delete only ${formatDateDisplay(deleteOccurrenceTarget?.occurrenceDate ?? eventDate)}, this and every later event, or the whole series?`}
-          optionALabel="Only this event"
+          title={`“${event?.name}” repeats ${event?.recurring?.toLowerCase()}. Delete only ${formatDateDisplay(deleteOccurrenceTarget?.occurrenceDate ?? eventDate)}, this and following events, or every event in the series?`}
+          optionALabel="This event only"
           optionADescription="Removes just this date."
           optionMidLabel="This and following events"
           optionMidDescription="Removes this date and every later one."
@@ -946,6 +987,9 @@ function EventModalInner({
                 Auto-filled. Edit if needed.
               </span>
             )}
+            {reachesGroupCalendars(buildValues(name, preacherName)) && (
+              <span className="text-micro text-ink-2">Titles and locations may show on group calendars.</span>
+            )}
           </label>
 
           {eventType === "Event" && (
@@ -1008,6 +1052,15 @@ function EventModalInner({
                 ))}
               </select>
             </label>
+          )}
+
+          {tgWarn && isTgWithoutGroup(buildValues(name, preacherName)) && (
+            <div role="alert" className="flex flex-col items-start gap-2 rounded-ctl bg-gold-50 px-3 py-2 text-body text-ink">
+              <p>This TG event won&rsquo;t appear in any group calendar. Tick at least one group above, or save anyway.</p>
+              <Button variant="secondary" size="sm" onClick={saveDespiteTgWarning}>
+                Save anyway
+              </Button>
+            </div>
           )}
 
           {isDuplicate && event && (
@@ -1176,7 +1229,9 @@ function EventModalInner({
                   </label>
                 </div>
                 {recurring !== "None" && !repeatUntil && (
-                  <p className="-mt-2 text-body text-ink-2">Repeats until you set an end date.</p>
+                  <p className="-mt-2 text-body text-ink-2">
+                    No end date: this repeats every {recurring === "Weekly" ? "week" : recurring === "Monthly" ? "month" : "year"} until you stop it.
+                  </p>
                 )}
 
                 <div className="flex items-center gap-2">

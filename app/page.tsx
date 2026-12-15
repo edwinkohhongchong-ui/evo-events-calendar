@@ -41,6 +41,8 @@ export default async function Home({ searchParams }: HomeProps) {
   // Its fetch starts now, alongside the main one, and only exists when asked for.
   const compare = parseCompareParam(searchParams.compare);
   const comparePromise = compare ? loadCompareMonth(compare.year, compare.month) : null;
+  // Rejects are read (and shown) by CompareBody; this stops an unhandled rejection if the main fetch throws first.
+  comparePromise?.catch(() => {});
 
   // One wave of parallel queries (events arrive with their checklist roll-ups).
   // The notes panels and the overdue pill read their own data inside <Suspense>

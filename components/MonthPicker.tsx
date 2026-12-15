@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { todayDate } from "@/lib/dates";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { gridMoveIndex, isMonthSelectable, isYearInRange, monthHref, MONTH_SHORT, stepPickerYear } from "@/lib/monthPicker";
-import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
+import { ChevronIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
 function Heading({ compact, children }: { compact: boolean; children: React.ReactNode }) {
   return compact ? <>{children}</> : <h1>{children}</h1>;
@@ -89,7 +89,14 @@ export default function MonthPicker({
     "inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-fast ease-apple hover:bg-fill hover:text-navy disabled:pointer-events-none disabled:opacity-30 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11";
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div
+      ref={wrapRef}
+      className="relative"
+      onBlur={(e) => {
+        // Tabbing out of the popover closes it (without stealing focus back).
+        if (open && !e.currentTarget.contains(e.relatedTarget as Node | null) && e.relatedTarget) close(false);
+      }}
+    >
       <Heading compact={compact}>
       <button
         ref={buttonRef}
@@ -103,13 +110,16 @@ export default function MonthPicker({
         // arrows and Today never shift as the month name changes. Print has no
         // arrows, so it shrinks back to content there.
         className={[
-          "block rounded-ctl px-1.5 text-left tabular-nums text-navy transition-colors duration-fast ease-apple hover:bg-fill aria-expanded:bg-fill [@media(pointer:coarse)]:min-h-[44px]",
+          "flex items-center gap-1 rounded-ctl px-1.5 text-left tabular-nums text-navy transition-colors duration-fast ease-apple hover:bg-fill aria-expanded:bg-fill [@media(pointer:coarse)]:min-h-[44px]",
           compact
             ? "min-w-[9.5rem] text-ui font-semibold"
             : "print:mx-0 print:min-w-0 print:p-0 -mx-1.5 min-w-[9.75rem] sm:min-w-[14.5rem] text-title sm:text-display",
         ].join(" ")}
       >
         {format(monthStart, "MMMM yyyy")}
+        <span className="text-ink-2 print:hidden [&>svg]:h-4 [&>svg]:w-4">
+          <ChevronIcon open={open} />
+        </span>
       </button>
       </Heading>
       {open && (
