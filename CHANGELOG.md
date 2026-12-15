@@ -8,6 +8,11 @@ items (features/fixes) that push contains — a push with 1 item goes up by
 `1.05`). If MINOR would pass `.99`, MAJOR increments and MINOR carries the
 remainder (e.g. `1.99` + 2 items → `2.01`).
 
+## v2.169 — 2026-12-15
+
+- A repeating event with no Repeat Until date now simply repeats until you set one, so the red "Set a Repeat Until date, or confirm..." error and the confirm checkbox are gone. A short hint under the date says so; you can still set an end date any time.
+- The preacher name can now be typed straight into the event details window that opens on the first click (Gatherings, Editors only). It saves when you press Enter or click away. On a repeating series it changes that one date only, like "Only this event" in the edit form; Viewers still see it read-only.
+
 ## v2.167 — 2026-12-01
 
 - Faster page loads: the overdue pill now fills in a moment after the calendar instead of the calendar waiting for it (the slowest check on the page). It shows the same count, colour and list once loaded.

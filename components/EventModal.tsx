@@ -203,6 +203,8 @@ function EventModalInner({
   );
   const [series, setSeries] = useState(event?.series ?? "");
   const [preacherName, setPreacherName] = useState(event?.preacher_name ?? "");
+  const [preacherDraft, setPreacherDraft] = useState(event?.preacher_name ?? "");
+  const [preacherSaving, setPreacherSaving] = useState(false);
   const [sermonTitle, setSermonTitle] = useState(event?.sermon_title ?? "");
   const [theme, setTheme] = useState(event?.theme ?? "");
   const [eventDate, setEventDate] = useState(occurrence?.occurrenceDate ?? event?.event_date ?? initialDate ?? "");
@@ -230,12 +232,6 @@ function EventModalInner({
   const ownerOptions = useOwnerOptions(isEditor);
   const [recurring, setRecurring] = useState<Recurring>(event?.recurring ?? "None");
   const [repeatUntil, setRepeatUntil] = useState(event?.repeat_until ?? "");
-  // Gate for saving a recurring event with no Repeat Until — forces an
-  // explicit "yes, forever" choice instead of silently defaulting to
-  // indefinite recurrence (see Pastor review finding — mirrors the
-  // "force an explicit choice" pattern of the blank Category). Purely a
-  // client-side confirmation; nothing is persisted for this.
-  const [acknowledgeNoEndDate, setAcknowledgeNoEndDate] = useState(false);
   const [notes, setNotes] = useState(event?.notes ?? "");
   // "More details" stays closed for a quick add, but opens by itself whenever
   // one of the fields inside it already has a value (editing an existing
@@ -391,6 +387,68 @@ function EventModalInner({
     return lines;
   }
 
+  // The form's current state as saveable values (shared by Save and the inline preacher edit).
+  function buildValues(nameValue: string, preacher: string): EventFormValues {
+    const baseName = nameValue.trim();
+    return {
+      name: eventType === "Event" ? applyTitlePrefix(baseName, pastoralFocus) : baseName,
+      event_date: eventDate,
+      end_date: endDate && endDate !== eventDate ? endDate : null,
+      event_time: eventTime || null,
+      end_time: endTime || null,
+      duration_minutes: durationMinutes !== "" ? Number(durationMinutes) : null,
+      level,
+      location: location.trim() || null,
+      owner: normalizeOwner(owner) || null,
+      is_major: isMajor,
+      recurring,
+      repeat_until: recurring === "None" ? null : repeatUntil || null,
+      notes: notes.trim() || null,
+      event_type: eventType,
+      pastoral_youth: eventType === "Event" && pastoralFocus.youth,
+      pastoral_poly: eventType === "Event" && pastoralFocus.poly,
+      pastoral_uni: eventType === "Event" && pastoralFocus.uni,
+      pastoral_adults: eventType === "Event" && pastoralFocus.adults,
+      gathering_type: eventType === "Gathering" ? gatheringType : null,
+      series: eventType === "Gathering" ? series.trim() || null : null,
+      preacher_name: eventType === "Gathering" ? preacher.trim() || null : null,
+      sermon_title: eventType === "Gathering" ? sermonTitle.trim() || null : null,
+      theme: eventType === "Gathering" ? theme.trim() || null : null,
+    };
+  }
+
+  // Inline preacher edit from the details view. Preacher lives on the event row
+  // (not an override), so on a repeating series this applies to the clicked
+  // occurrence only, the same as "Only this event" in the edit form.
+  useEffect(() => {
+    if (step === "view") setPreacherDraft(preacherName);
+  }, [step, preacherName]);
+
+  async function savePreacherInline() {
+    if (!event || !isEditor || preacherSaving) return;
+    const next = preacherDraft.trim();
+    if (next === preacherName.trim()) return;
+    const wasAuto = name === autoGatheringName(gatheringType, preacherName);
+    const values = buildValues(wasAuto ? autoGatheringName(gatheringType, next) : name, next);
+    setPreacherSaving(true);
+    setFormError(null);
+    try {
+      if (canChooseScope && occurrence) {
+        const affected = unwrap(await detachOccurrence(event, occurrence.originalDate, values, lockToken));
+        record(`Edit "${values.name}" (only this event)`, affected);
+      } else {
+        const affected = unwrap(await updateEvent(event.id, values, lockToken));
+        record(`Edit "${values.name}"`, affected);
+      }
+      onSaved();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Couldn't save the preacher. Check your connection and try again.";
+      setConflict(isEventConflict(message));
+      setFormError(message);
+      setPreacherSaving(false);
+    }
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
@@ -412,37 +470,8 @@ function EventModalInner({
       setFormError(`There's no “${level}” category. Add it with + Category (exact name), then try again.`);
       return;
     }
-    if (recurring !== "None" && !repeatUntil && !acknowledgeNoEndDate) {
-      setFormError("Set a Repeat Until date, or confirm this repeats with no end date.");
-      return;
-    }
 
-    const baseName = name.trim();
-    const values: EventFormValues = {
-      name: eventType === "Event" ? applyTitlePrefix(baseName, pastoralFocus) : baseName,
-      event_date: eventDate,
-      end_date: endDate && endDate !== eventDate ? endDate : null,
-      event_time: eventTime || null,
-      end_time: endTime || null,
-      duration_minutes: durationMinutes !== "" ? Number(durationMinutes) : null,
-      level,
-      location: location.trim() || null,
-      owner: normalizeOwner(owner) || null,
-      is_major: isMajor,
-      recurring,
-      repeat_until: recurring === "None" ? null : repeatUntil || null,
-      notes: notes.trim() || null,
-      event_type: eventType,
-      pastoral_youth: eventType === "Event" && pastoralFocus.youth,
-      pastoral_poly: eventType === "Event" && pastoralFocus.poly,
-      pastoral_uni: eventType === "Event" && pastoralFocus.uni,
-      pastoral_adults: eventType === "Event" && pastoralFocus.adults,
-      gathering_type: eventType === "Gathering" ? gatheringType : null,
-      series: eventType === "Gathering" ? series.trim() || null : null,
-      preacher_name: eventType === "Gathering" ? preacherName.trim() || null : null,
-      sermon_title: eventType === "Gathering" ? sermonTitle.trim() || null : null,
-      theme: eventType === "Gathering" ? theme.trim() || null : null,
-    };
+    const values = buildValues(name, preacherName);
 
     if (canChooseScope) {
       setPendingValues(values);
@@ -682,7 +711,7 @@ function EventModalInner({
                   ))}
               </div>
             )}
-          {eventType === "Gathering" && (series || preacherName || sermonTitle || theme) && (
+          {eventType === "Gathering" && (series || preacherName || sermonTitle || theme || (isEditor && mode === "edit")) && (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-ui">
               {series && (
                 <>
@@ -690,11 +719,34 @@ function EventModalInner({
                   <dd className="min-w-0 break-words">{series}</dd>
                 </>
               )}
-              {preacherName && (
+              {isEditor && mode === "edit" ? (
                 <>
-                  <dt className="text-ink-2">Preacher</dt>
-                  <dd className="min-w-0 break-words">{preacherName}</dd>
+                  <dt className="self-center text-ink-2">Preacher</dt>
+                  <dd className="min-w-0">
+                    <input
+                      value={preacherDraft}
+                      onChange={(e) => setPreacherDraft(e.target.value)}
+                      onBlur={savePreacherInline}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          e.currentTarget.blur();
+                        }
+                      }}
+                      disabled={preacherSaving}
+                      placeholder="Add preacher"
+                      aria-label="Preacher name"
+                      className={INPUT}
+                    />
+                  </dd>
                 </>
+              ) : (
+                preacherName && (
+                  <>
+                    <dt className="text-ink-2">Preacher</dt>
+                    <dd className="min-w-0 break-words">{preacherName}</dd>
+                  </>
+                )
               )}
               {sermonTitle && (
                 <>
@@ -1070,29 +1122,14 @@ function EventModalInner({
                     <input
                       type="date"
                       value={repeatUntil ?? ""}
-                      onChange={(e) => {
-                        setRepeatUntil(e.target.value);
-                        if (e.target.value) setAcknowledgeNoEndDate(false);
-                      }}
+                      onChange={(e) => setRepeatUntil(e.target.value)}
                       disabled={recurring === "None"}
                       className={INPUT}
                     />
                   </label>
                 </div>
                 {recurring !== "None" && !repeatUntil && (
-                  <div className="-mt-2 flex flex-col gap-1.5 rounded-ctl bg-warn/10 p-3">
-                    <span className="text-body text-warn">
-                      No end date: this will repeat until you remove it.
-                    </span>
-                    <label className="flex items-center gap-2 text-body text-ink">
-                      <input
-                        type="checkbox"
-                        checked={acknowledgeNoEndDate}
-                        onChange={(e) => setAcknowledgeNoEndDate(e.target.checked)}
-                      />
-                      Yes, repeat with no end date
-                    </label>
-                  </div>
+                  <p className="-mt-2 text-body text-ink-2">Repeats until you set an end date.</p>
                 )}
 
                 <div className="flex items-center gap-2">

@@ -149,8 +149,8 @@ export const TOUR_STEPS: TourStep[] = [
     route: "/",
   },
   {
-    title: "Give recurring events an end date on purpose",
-    body: 'Leaving "Repeat Until" blank makes the event repeat forever until someone deletes it — the form will warn you and ask you to confirm if you really mean that.',
+    title: "Recurring events repeat until you stop them",
+    body: 'Leaving "Repeat Until" blank makes the event repeat forever until someone deletes it — set a date if it should stop.',
     route: "/",
   },
   {
