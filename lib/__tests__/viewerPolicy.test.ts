@@ -47,7 +47,7 @@ const POLICY: Record<string, Record<string, Role>> = {
   },
   "lib/holidayActions.ts": { createHoliday: "editor", updateHoliday: "editor", deleteHoliday: "editor" },
   "lib/levelActions.ts": { createLevel: "editor", updateLevel: "editor", deleteLevel: "editor" },
-  "lib/noteCommentActions.ts": { createNoteComment: "editor", deleteNoteComment: "editor" },
+  "lib/noteCommentActions.ts": { createNoteComment: "editor", updateNoteComment: "editor", deleteNoteComment: "editor" },
   "lib/reminderTemplateActions.ts": {
     createReminderTemplate: "editor", updateReminderTemplate: "editor", deleteReminderTemplate: "editor",
   },

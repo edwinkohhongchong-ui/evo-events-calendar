@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useUndo } from "@/lib/undo/UndoProvider";
 import { useIsEditor } from "@/lib/roleContext";
 import { useOnboardingTour } from "@/lib/useOnboardingTour";
@@ -30,6 +30,7 @@ import {
   ChevronIcon,
   UndoIcon,
   RedoIcon,
+  RefreshIcon,
   LogOutIcon,
 } from "./icons";
 
@@ -115,6 +116,8 @@ const HISTORY_BTN =
 export default function NavBar({ notesPanel = null }: { notesPanel?: ReactNode }) {
   const pathname = usePathname();
   const isEditor = useIsEditor();
+  const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
   const { start: startTour, isOpen: tourOpen, step: tourStep } = useOnboardingTour();
   const [menuOpen, setMenuOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
@@ -313,8 +316,9 @@ export default function NavBar({ notesPanel = null }: { notesPanel?: ReactNode }
           <span className="hidden sm:inline">+EVO Events</span>
         </Link>
 
-        {isEditor && (
-          <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          {isEditor && (
+            <>
             <button
               type="button"
               data-tour="undo-button"
@@ -339,8 +343,21 @@ export default function NavBar({ notesPanel = null }: { notesPanel?: ReactNode }
               <RedoIcon className="!h-4 !w-4" />
               <span className="hidden sm:inline">Redo</span>
             </button>
-          </div>
-        )}
+            </>
+          )}
+          <button
+            type="button"
+            data-tour="refresh-button"
+            onClick={() => startRefresh(() => router.refresh())}
+            disabled={refreshing}
+            title="Refresh the page data"
+            aria-label="Refresh"
+            className={HISTORY_BTN}
+          >
+            <RefreshIcon className={["!h-4 !w-4", refreshing ? "animate-spin" : ""].join(" ")} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+        </div>
 
         <div className="ml-auto flex items-center gap-1 shrink-0">
         {!isEditor && (

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { format, parseISO } from "date-fns";
-import { createNoteComment, deleteNoteComment } from "@/lib/noteCommentActions";
+import { createNoteComment, deleteNoteComment, updateNoteComment } from "@/lib/noteCommentActions";
 import { useUndo } from "@/lib/undo/UndoProvider";
 import { useIsEditor } from "@/lib/roleContext";
 import { NoteCommentRow, NoteScope } from "@/lib/types";
@@ -12,7 +12,8 @@ import ConfirmModal from "./ConfirmModal";
 import Card from "./ui/Card";
 import Button from "./ui/Button";
 import AutoGrowTextarea from "./ui/AutoGrowTextarea";
-import { XIcon } from "./icons";
+import { PencilIcon, XIcon } from "./icons";
+import { checkCommentEdit, isCommentEdited } from "@/lib/noteCommentEdit";
 import { unwrap } from "@/lib/actionResult";
 
 const AUTHOR_NAME_KEY = "evo-author-name";
@@ -55,7 +56,13 @@ export default function NotesPanel({
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+
   useEscapeKey(() => setPendingDeleteId(null));
+  useEscapeKey(cancelEdit, editingId !== null);
 
   useEffect(() => {
     try {
@@ -144,6 +151,34 @@ export default function NotesPanel({
     }
   }
 
+  function startEdit(c: NoteCommentRow) {
+    setEditingId(c.id);
+    setEditDraft(c.content);
+    setEditError(null);
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setEditDraft("");
+    setEditError(null);
+  }
+
+  async function handleEditSave(c: NoteCommentRow) {
+    if (editSaving || !checkCommentEdit(editDraft, c.content).ok) return;
+    setEditSaving(true);
+    setEditError(null);
+    try {
+      const affected = unwrap(await updateNoteComment(c.id, editDraft));
+      record("Edit note", affected);
+      cancelEdit();
+      router.refresh();
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : "Something went wrong saving this change.");
+    } finally {
+      setEditSaving(false);
+    }
+  }
+
   function handleRemove(id: string) {
     setDeleteError(null);
     setPendingDeleteId(id);
@@ -166,6 +201,8 @@ export default function NotesPanel({
   }
 
   function renderComment(c: NoteCommentRow, isReply: boolean) {
+    const isEditing = editingId === c.id;
+    const canSaveEdit = checkCommentEdit(editDraft, c.content).ok;
     return (
       <div key={c.id} className={["group", isReply ? "pl-3 border-l-2 border-line" : ""].join(" ")}>
         <div className="flex items-center justify-between gap-2">
@@ -173,7 +210,19 @@ export default function NotesPanel({
           <div className="flex items-center gap-1 shrink-0">
             <span className="text-micro text-ink-2 whitespace-nowrap">
               {format(parseISO(c.created_at), "d MMM, h:mm a")}
+              {isCommentEdited(c) && <span className="ml-1 italic">(edited)</span>}
             </span>
+            {isEditor && !isEditing && (
+              <button
+                type="button"
+                onClick={() => startEdit(c)}
+                title="Edit comment"
+                aria-label="Edit comment"
+                className="inline-flex h-6 w-6 coarse:h-11 coarse:w-11 items-center justify-center rounded-full text-ink-2 hover:bg-fill hover:text-navy"
+              >
+                <PencilIcon className="!h-3.5 !w-3.5" />
+              </button>
+            )}
             {isEditor && (
               <button
                 type="button"
@@ -188,8 +237,40 @@ export default function NotesPanel({
             )}
           </div>
         </div>
-        <p className="text-chip text-ink whitespace-pre-wrap break-words">{c.content}</p>
-        {!isReply && (
+        {isEditing ? (
+          <div className="flex flex-col gap-1 mt-1">
+            <AutoGrowTextarea
+              autoFocus
+              aria-label="Edit comment"
+              value={editDraft}
+              onChange={(e) => setEditDraft(e.target.value)}
+              onFocus={(e) => {
+                const end = e.currentTarget.value.length;
+                e.currentTarget.setSelectionRange(end, end);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  handleEditSave(c);
+                }
+              }}
+              rows={2}
+              className="border border-line-strong rounded-ctl px-2.5 py-1.5 text-chip resize-none"
+            />
+            {editError && <p className="text-micro text-danger">{editError}</p>}
+            <div className="self-end flex gap-1.5">
+              <Button variant="ghost" size="sm" onClick={cancelEdit} disabled={editSaving}>
+                Cancel
+              </Button>
+              <Button size="sm" onClick={() => handleEditSave(c)} disabled={editSaving || !canSaveEdit}>
+                {editSaving ? "Saving…" : "Save"}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-chip text-ink whitespace-pre-wrap break-words">{c.content}</p>
+        )}
+        {!isReply && !isEditing && (
           <button
             type="button"
             onClick={() => {

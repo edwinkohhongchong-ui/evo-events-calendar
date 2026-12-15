@@ -8,6 +8,7 @@ import { requireRole } from "./authz";
 import { runAction } from "./actionResult";
 import { logActivity } from "./activity";
 import { MAX_YEAR, MIN_YEAR } from "./dates";
+import { MAX_COMMENT_LENGTH, checkCommentEdit } from "./noteCommentEdit";
 
 export interface NoteCommentValues {
   scope: NoteScope;
@@ -27,7 +28,6 @@ function noteLogTarget(scope: string, year: number | null, month: number | null)
   };
 }
 
-const MAX_COMMENT_LENGTH = 2000;
 const MAX_AUTHOR_LENGTH = 60;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -95,6 +95,39 @@ async function createNoteCommentImpl(values: NoteCommentValues): Promise<Affecte
   return [{ table: "note_comments", id: data.id, before: null, after: data }];
 }
 
+// Edits the text only: author_name, scope and parent_id stay as they were.
+// `expectedUpdatedAt` is the optional optimistic lock used elsewhere.
+async function updateNoteCommentImpl(id: string, body: string, expectedUpdatedAt?: string): Promise<AffectedRow[]> {
+  await requireRole("editor");
+  if (typeof id !== "string" || !UUID_RE.test(id)) throw new Error("Couldn't find that comment.");
+  const before = await fetchRow("note_comments", id);
+  if (!before) throw new Error("That comment no longer exists.");
+  const check = checkCommentEdit(body, before.content as string);
+  if (!check.ok) {
+    if (check.reason === "unchanged") return [];
+    if (check.reason === "empty") throw new Error("A comment can't be empty.");
+    if (check.reason === "too_long") throw new Error(`Comments can be at most ${MAX_COMMENT_LENGTH} characters.`);
+    throw new Error("That comment isn't valid.");
+  }
+  let query = supabase.from("note_comments").update({ content: check.text }).eq("id", id);
+  if (expectedUpdatedAt) query = query.eq("updated_at", expectedUpdatedAt);
+  const { data, error } = await query.select();
+  if (error) {
+    console.error(error);
+    throw new Error("Something went wrong saving this comment. Please try again.");
+  }
+  if (!data || data.length === 0) {
+    throw new Error("This comment was changed by someone else. Refresh and try again.");
+  }
+  await logActivity({
+    action: "edited",
+    entity: before.parent_id ? "comment" : "note",
+    entityId: id,
+    ...noteLogTarget(before.scope as string, before.year as number | null, before.month as number | null),
+  });
+  return [{ table: "note_comments", id, before, after: data[0] }];
+}
+
 // Removing a top-level comment also removes its replies (ON DELETE CASCADE,
 // migration 012) — captured explicitly here so undo can bring them all back,
 // not just the parent.
@@ -137,4 +170,8 @@ export async function createNoteComment(...args: Parameters<typeof createNoteCom
 
 export async function deleteNoteComment(...args: Parameters<typeof deleteNoteCommentImpl>) {
   return runAction(() => deleteNoteCommentImpl(...args));
+}
+
+export async function updateNoteComment(...args: Parameters<typeof updateNoteCommentImpl>) {
+  return runAction(() => updateNoteCommentImpl(...args));
 }

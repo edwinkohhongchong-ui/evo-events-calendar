@@ -321,8 +321,8 @@ export interface EventChecklistProgress {
 }
 
 // One logged note — general (left column, shown for every month) or
-// month-scoped (right column, year/month always set together). Append-only:
-// there's no edit/delete, just a running log of who said what and when. See
+// month-scoped (right column, year/month always set together). A running
+// log of who said what and when; text can be edited or the comment deleted. See
 // migration 011.
 export type NoteScope = "general" | "month";
 
@@ -334,6 +334,9 @@ export interface NoteCommentRow {
   author_name: string;
   content: string;
   created_at: string;
+  // Bumped by a trigger on every update (migration 020); newer than created_at
+  // means the text was edited.
+  updated_at?: string;
   // Set only on a reply — always points at a top-level comment (one level
   // of threading, not a reply to a reply). See migration 012.
   parent_id: string | null;

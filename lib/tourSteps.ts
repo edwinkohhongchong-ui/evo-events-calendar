@@ -161,7 +161,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     title: "Made a mistake? Use Undo",
-    body: "Editors have Undo and Redo buttons in the top bar for reversing or reapplying the last change.",
+    body: "Editors have Undo and Redo buttons in the top bar for reversing or reapplying the last change. Everyone has a Refresh button beside them to pull in the latest changes from the team.",
     route: "/",
     targetSelector: '[data-tour="undo-button"]',
   },
